@@ -263,24 +263,24 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>🎾 Tennis Pose Estimation</h1>
-            <p class="subtitle">✨ Ready to Use! No Installation Required - Just Double-Click This File</p>
+            <h1>🎾 Stereo Camera Pose Estimation</h1>
+            <p class="subtitle">✨ Multi-Camera Support - Upload 2+ Videos for Stereo Analysis</p>
             <div class="status-badge" id="statusBadge">
-                ✅ MediaPipe Ready - Upload Video to Start!
+                ✅ Ready - Upload Videos to Start!
             </div>
         </div>
 
         <div class="main-content">
             <div class="info-box">
-                <strong>🚀 Quick Start - It's This Easy!</strong>
+                <strong>🚀 Quick Start - Stereo Camera Analysis!</strong>
                 <ul style="margin: 10px 0 0 20px;">
-                    <li><strong>Step 1:</strong> Just open this HTML file (you're already here! 🎉)</li>
-                    <li><strong>Step 2:</strong> Upload your video below</li>
-                    <li><strong>Step 3:</strong> Click "Start Processing" and watch the magic happen!</li>
+                    <li><strong>Step 1:</strong> Upload at least 2 videos from different camera angles</li>
+                    <li><strong>Step 2:</strong> Click "Add More Videos" to upload additional camera views (optional)</li>
+                    <li><strong>Step 3:</strong> Click "Start Processing" to analyze all videos simultaneously!</li>
                 </ul>
                 <p style="margin: 10px 0 0 0; font-size: 0.9em; opacity: 0.8;">
-                    💡 <strong>Currently using MediaPipe (Browser mode)</strong> - works instantly, no setup needed!<br>
-                    Want better accuracy? Switch to YOLO-NAS below (requires Python backend setup).
+                    💡 <strong>Supports MediaPipe (Browser) or YOLO-NAS (Backend)</strong><br>
+                    Ideal for stereo camera setups, multi-view analysis, or comparing different angles!
                 </p>
             </div>
 
@@ -351,11 +351,13 @@
 
             <!-- Upload Section -->
             <div class="upload-section">
-                <div class="upload-area" id="uploadArea">
-                    <div class="upload-icon">📹</div>
-                    <h3>Click to upload or drag and drop</h3>
-                    <p>MP4, MOV, or WebM video files</p>
-                    <input type="file" id="videoInput" accept="video/*">
+                <h2 style="text-align: center; margin-bottom: 20px;">📹 Upload Videos</h2>
+                <div id="videoUploadContainer" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 15px; margin-bottom: 20px;">
+                    <!-- Video upload slots will be added here dynamically -->
+                </div>
+                <div style="text-align: center; margin-top: 15px;">
+                    <button class="btn" onclick="addVideoSlot()" id="addVideoBtn">➕ Add More Videos</button>
+                    <button class="btn" onclick="removeVideoSlot()" id="removeVideoBtn" style="display: none; background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);">➖ Remove Last Video</button>
                 </div>
             </div>
 
@@ -373,21 +375,15 @@
 
             <!-- Video Display -->
             <div class="video-container" id="videoContainer">
-                <div class="video-wrapper">
-                    <div class="video-box">
-                        <h3>Original Video</h3>
-                        <video id="originalVideo" controls muted></video>
-                    </div>
-                    <div class="video-box">
-                        <h3>Pose Estimation (Live Preview)</h3>
-                        <canvas id="outputCanvas"></canvas>
-                    </div>
+                <h2 style="text-align: center; margin-bottom: 20px;">🎬 Video Preview & Processing</h2>
+                <div id="videoDisplayContainer" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px; margin-bottom: 20px;">
+                    <!-- Video displays will be added here dynamically -->
                 </div>
 
                 <div class="controls">
-                    <button class="btn" id="processBtn" onclick="startProcessing()">Start Processing</button>
-                    <button class="btn" id="downloadBtn" onclick="downloadVideo()" style="display:none;">Download Processed Video</button>
-                    <button class="btn" id="resetBtn" onclick="resetAll()">Upload New Video</button>
+                    <button class="btn" id="processBtn" onclick="startProcessing()" disabled>Start Processing</button>
+                    <button class="btn" id="downloadBtn" onclick="downloadAllVideos()" style="display:none;">📥 Download All Processed Videos</button>
+                    <button class="btn" id="resetBtn" onclick="resetAll()">🔄 Reset & Upload New Videos</button>
                 </div>
             </div>
         </div>
@@ -402,16 +398,14 @@
     <script>
         // Global variables
         let pose = null;
-        let selectedVideo = null;
+        let selectedVideos = []; // Array to store multiple videos
+        let videoSlots = []; // Array to track video slots
         let isProcessing = false;
-        let processedFrames = [];
-        let mediaRecorder = null;
-        let videoElement = null;
-        let canvas = null;
-        let canvasCtx = null;
+        let processedVideos = []; // Array to store processed video URLs
         let selectedEngine = 'mediapipe';
         let backendAvailable = false;
         let modelDownloaded = false;
+        let videoCount = 0;
 
         // Handle engine change
         async function handleEngineChange() {
@@ -592,6 +586,180 @@
         function getModelSize(modelName) {
             const sizes = { 'N': '50MB', 'S': '70MB', 'M': '120MB', 'L': '200MB' };
             return sizes[modelName] || '~100MB';
+        }
+
+        // Add a video upload slot
+        function addVideoSlot() {
+            const container = document.getElementById('videoUploadContainer');
+            const slotIndex = videoSlots.length;
+
+            const slotDiv = document.createElement('div');
+            slotDiv.className = 'upload-area';
+            slotDiv.id = `uploadSlot${slotIndex}`;
+            slotDiv.innerHTML = `
+                <div class="upload-icon">📹</div>
+                <h3>Camera ${slotIndex + 1}</h3>
+                <p id="fileName${slotIndex}" style="color: #666; font-size: 0.9em;">Click to upload or drag and drop</p>
+                <p style="font-size: 0.85em; color: #999;">MP4, MOV, or WebM</p>
+                <input type="file" id="videoInput${slotIndex}" accept="video/*" style="display: none;">
+            `;
+
+            container.appendChild(slotDiv);
+
+            // Add event listeners
+            const input = document.getElementById(`videoInput${slotIndex}`);
+            const area = document.getElementById(`uploadSlot${slotIndex}`);
+
+            area.addEventListener('click', () => input.click());
+
+            area.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                area.classList.add('dragover');
+            });
+
+            area.addEventListener('dragleave', () => {
+                area.classList.remove('dragover');
+            });
+
+            area.addEventListener('drop', (e) => {
+                e.preventDefault();
+                area.classList.remove('dragover');
+                if (e.dataTransfer.files.length > 0) {
+                    handleFileSelect(e.dataTransfer.files[0], slotIndex);
+                }
+            });
+
+            input.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    handleFileSelect(e.target.files[0], slotIndex);
+                }
+            });
+
+            videoSlots.push({
+                index: slotIndex,
+                file: null,
+                element: null,
+                canvas: null,
+                ctx: null
+            });
+
+            updateRemoveButton();
+            checkReadyToProcess();
+        }
+
+        // Remove last video slot
+        function removeVideoSlot() {
+            if (videoSlots.length <= 2) return; // Keep minimum 2 slots
+
+            const lastSlot = videoSlots.pop();
+            const slotDiv = document.getElementById(`uploadSlot${lastSlot.index}`);
+            if (slotDiv) slotDiv.remove();
+
+            if (selectedVideos[lastSlot.index]) {
+                selectedVideos[lastSlot.index] = null;
+            }
+
+            updateRemoveButton();
+            checkReadyToProcess();
+        }
+
+        // Update remove button visibility
+        function updateRemoveButton() {
+            const removeBtn = document.getElementById('removeVideoBtn');
+            removeBtn.style.display = videoSlots.length > 2 ? 'inline-block' : 'none';
+        }
+
+        // Handle file selection for a specific slot
+        function handleFileSelect(file, slotIndex) {
+            if (!file.type.startsWith('video/')) {
+                showAlert('Please select a valid video file', 'error');
+                return;
+            }
+
+            selectedVideos[slotIndex] = file;
+            videoSlots[slotIndex].file = file;
+
+            // Update UI to show file name
+            const fileNameEl = document.getElementById(`fileName${slotIndex}`);
+            if (fileNameEl) {
+                fileNameEl.textContent = `✅ ${file.name}`;
+                fileNameEl.style.color = '#28a745';
+                fileNameEl.style.fontWeight = 'bold';
+            }
+
+            // Create video display
+            createVideoDisplay(slotIndex);
+
+            checkReadyToProcess();
+            showAlert(`Video ${slotIndex + 1} loaded successfully!`, 'success');
+        }
+
+        // Create video display for a slot
+        function createVideoDisplay(slotIndex) {
+            const displayContainer = document.getElementById('videoDisplayContainer');
+
+            // Remove existing display if any
+            const existingDisplay = document.getElementById(`videoDisplay${slotIndex}`);
+            if (existingDisplay) existingDisplay.remove();
+
+            const displayDiv = document.createElement('div');
+            displayDiv.id = `videoDisplay${slotIndex}`;
+            displayDiv.className = 'video-box';
+            displayDiv.style.background = '#f8f9fa';
+            displayDiv.style.padding = '15px';
+            displayDiv.style.borderRadius = '10px';
+            displayDiv.innerHTML = `
+                <h3 style="text-align: center; margin-bottom: 10px;">Camera ${slotIndex + 1}</h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div>
+                        <p style="font-size: 0.85em; text-align: center; margin-bottom: 5px; font-weight: bold;">Original</p>
+                        <video id="originalVideo${slotIndex}" controls muted style="width: 100%; border-radius: 5px;"></video>
+                    </div>
+                    <div>
+                        <p style="font-size: 0.85em; text-align: center; margin-bottom: 5px; font-weight: bold;">Processed</p>
+                        <canvas id="outputCanvas${slotIndex}" style="width: 100%; border-radius: 5px; background: #000;"></canvas>
+                    </div>
+                </div>
+            `;
+
+            displayContainer.appendChild(displayDiv);
+
+            // Load video
+            const videoElement = document.getElementById(`originalVideo${slotIndex}`);
+            const canvas = document.getElementById(`outputCanvas${slotIndex}`);
+
+            videoElement.src = URL.createObjectURL(selectedVideos[slotIndex]);
+
+            videoElement.onloadedmetadata = () => {
+                canvas.width = videoElement.videoWidth;
+                canvas.height = videoElement.videoHeight;
+                console.log(`Video ${slotIndex} dimensions:`, videoElement.videoWidth, 'x', videoElement.videoHeight);
+            };
+
+            videoSlots[slotIndex].element = videoElement;
+            videoSlots[slotIndex].canvas = canvas;
+            videoSlots[slotIndex].ctx = canvas.getContext('2d');
+
+            document.getElementById('videoContainer').classList.add('show');
+        }
+
+        // Check if ready to process
+        function checkReadyToProcess() {
+            const uploadedCount = selectedVideos.filter(v => v !== null && v !== undefined).length;
+            const processBtn = document.getElementById('processBtn');
+
+            if (uploadedCount >= 2) {
+                processBtn.disabled = false;
+                updateStatusBadge(`✅ ${uploadedCount} videos loaded - Ready to process!`);
+            } else {
+                processBtn.disabled = true;
+                updateStatusBadge(`⏳ Upload at least 2 videos (${uploadedCount}/2)`);
+            }
+        }
+
+        // Update status badge
+        function updateStatusBadge(text) {
+            document.getElementById('statusBadge').textContent = text;
         }
 
         // Backend file templates
@@ -1696,9 +1864,15 @@ if __name__ == '__main__':
             }
         }
 
+        // Global variable to track current processing slot for onResults
+        let currentProcessingSlot = null;
+
         // Handle pose detection results
         function onResults(results) {
-            if (!canvasCtx || !canvas) return;
+            if (!currentProcessingSlot || !currentProcessingSlot.ctx || !currentProcessingSlot.canvas) return;
+
+            const canvasCtx = currentProcessingSlot.ctx;
+            const canvas = currentProcessingSlot.canvas;
 
             canvasCtx.save();
             canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1722,72 +1896,21 @@ if __name__ == '__main__':
             canvasCtx.restore();
         }
 
-        // Upload area handlers
-        const uploadArea = document.getElementById('uploadArea');
-        const videoInput = document.getElementById('videoInput');
+        // Note: Upload handlers are now created dynamically in addVideoSlot()
 
-        uploadArea.addEventListener('click', () => videoInput.click());
-
-        uploadArea.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            uploadArea.classList.add('dragover');
-        });
-
-        uploadArea.addEventListener('dragleave', () => {
-            uploadArea.classList.remove('dragover');
-        });
-
-        uploadArea.addEventListener('drop', (e) => {
-            e.preventDefault();
-            uploadArea.classList.remove('dragover');
-            if (e.dataTransfer.files.length > 0) {
-                handleFileSelect(e.dataTransfer.files[0]);
-            }
-        });
-
-        videoInput.addEventListener('change', (e) => {
-            if (e.target.files.length > 0) {
-                handleFileSelect(e.target.files[0]);
-            }
-        });
-
-        // Handle file selection
-        async function handleFileSelect(file) {
-            if (!file.type.startsWith('video/')) {
-                showAlert('Please select a valid video file', 'error');
-                return;
-            }
-
-            selectedVideo = file;
-            videoElement = document.getElementById('originalVideo');
-            canvas = document.getElementById('outputCanvas');
-            canvasCtx = canvas.getContext('2d');
-
-            videoElement.src = URL.createObjectURL(file);
-
-            // Wait for video metadata to load
-            videoElement.onloadedmetadata = () => {
-                canvas.width = videoElement.videoWidth;
-                canvas.height = videoElement.videoHeight;
-                console.log('Video dimensions:', videoElement.videoWidth, 'x', videoElement.videoHeight);
-            };
-
-            document.getElementById('videoContainer').classList.add('show');
-            document.getElementById('processBtn').disabled = false;
-
-            showAlert('Video loaded! Click "Start Processing" to begin.', 'success');
-        }
-
-        // Start processing video
+        // Start processing all videos
         async function startProcessing() {
-            if (!selectedVideo || isProcessing) return;
+            const validVideos = selectedVideos.filter(v => v !== null && v !== undefined);
+            if (validVideos.length < 2 || isProcessing) return;
 
             isProcessing = true;
-            processedFrames = [];
+            processedVideos = [];
 
             document.getElementById('processBtn').disabled = true;
             document.getElementById('downloadBtn').style.display = 'none';
             document.getElementById('progressContainer').classList.add('show');
+
+            updateStatusBadge(`⏳ Processing ${validVideos.length} videos...`);
 
             if (selectedEngine === 'mediapipe') {
                 // MediaPipe processing
@@ -1808,8 +1931,8 @@ if __name__ == '__main__':
                     });
                 }
 
-                updateProgress(60, 'Starting video processing...');
-                await processVideo();
+                updateProgress(10, 'Starting multi-video processing...');
+                await processAllVideos();
             } else {
                 // YOLO-NAS processing
                 if (!backendAvailable) {
@@ -1820,13 +1943,41 @@ if __name__ == '__main__':
                     return;
                 }
 
-                updateProgress(10, 'Uploading video to backend...');
-                await processVideoWithYOLO();
+                updateProgress(10, 'Uploading videos to backend...');
+                await processAllVideosWithYOLO();
             }
         }
 
-        // Process video frame by frame
-        async function processVideo() {
+        // Process all videos
+        async function processAllVideos() {
+            const validSlots = videoSlots.filter((slot, idx) => selectedVideos[idx] !== null && selectedVideos[idx] !== undefined);
+
+            for (let i = 0; i < validSlots.length; i++) {
+                const slot = validSlots[i];
+                const progressPercent = 20 + (i / validSlots.length) * 70;
+                updateProgress(progressPercent, `Processing video ${i + 1} of ${validSlots.length}...`);
+
+                await processSingleVideo(slot);
+            }
+
+            updateProgress(100, 'All videos processed!');
+            showAlert('All videos processing completed! You can now download the results.', 'success');
+            updateStatusBadge(`✅ ${validSlots.length} videos processed!`);
+
+            document.getElementById('downloadBtn').style.display = 'inline-block';
+            isProcessing = false;
+            document.getElementById('processBtn').disabled = false;
+        }
+
+        // Process a single video frame by frame
+        async function processSingleVideo(slot) {
+            const videoElement = slot.element;
+            const canvas = slot.canvas;
+            const canvasCtx = slot.ctx;
+
+            // Set current processing slot for onResults callback
+            currentProcessingSlot = slot;
+
             // Ensure canvas is properly sized
             if (canvas.width === 0 || canvas.height === 0) {
                 canvas.width = videoElement.videoWidth;
@@ -1845,176 +1996,190 @@ if __name__ == '__main__':
 
             // Setup MediaRecorder to capture canvas output
             const stream = canvas.captureStream(30); // 30 FPS
-            mediaRecorder = new MediaRecorder(stream, {
+            const mediaRecorder = new MediaRecorder(stream, {
                 mimeType: mimeType,
                 videoBitsPerSecond: 2500000
             });
 
-            mediaRecorder.ondataavailable = (event) => {
-                if (event.data && event.data.size > 0) {
-                    processedFrames.push(event.data);
-                    console.log('Recorded chunk:', event.data.size, 'bytes');
-                }
-            };
+            const processedFrames = [];
 
-            mediaRecorder.onstop = () => {
-                console.log('Recording stopped. Total chunks:', processedFrames.length);
+            return new Promise((resolve) => {
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data && event.data.size > 0) {
+                        processedFrames.push(event.data);
+                        console.log(`Video ${slot.index} - Recorded chunk:`, event.data.size, 'bytes');
+                    }
+                };
 
-                if (processedFrames.length === 0) {
-                    showAlert('No video data recorded. Please try again.', 'error');
-                    isProcessing = false;
-                    document.getElementById('processBtn').disabled = false;
-                    return;
-                }
+                mediaRecorder.onstop = () => {
+                    console.log(`Video ${slot.index} - Recording stopped. Total chunks:`, processedFrames.length);
 
-                const blob = new Blob(processedFrames, { type: mimeType });
-                console.log('Final blob size:', blob.size, 'bytes');
+                    if (processedFrames.length === 0) {
+                        showAlert(`No data recorded for video ${slot.index + 1}. Please try again.`, 'error');
+                        resolve();
+                        return;
+                    }
 
-                const url = URL.createObjectURL(blob);
+                    const blob = new Blob(processedFrames, { type: mimeType });
+                    console.log(`Video ${slot.index} - Final blob size:`, blob.size, 'bytes');
 
-                // Enable download button
-                document.getElementById('downloadBtn').style.display = 'inline-block';
-                document.getElementById('downloadBtn').setAttribute('data-url', url);
-                document.getElementById('downloadBtn').setAttribute('data-type', mimeType.includes('webm') ? 'webm' : 'mp4');
+                    const url = URL.createObjectURL(blob);
 
-                updateProgress(100, 'Processing complete!');
-                showAlert('Video processing completed! You can now download the result.', 'success');
+                    // Store processed video
+                    processedVideos[slot.index] = {
+                        url: url,
+                        type: mimeType.includes('webm') ? 'webm' : 'mp4',
+                        slotIndex: slot.index
+                    };
 
-                isProcessing = false;
-                document.getElementById('processBtn').disabled = false;
-            };
+                    resolve();
+                };
 
-            mediaRecorder.onerror = (event) => {
-                console.error('MediaRecorder error:', event);
-                showAlert('Recording error: ' + event.error, 'error');
-            };
+                mediaRecorder.onerror = (event) => {
+                    console.error(`Video ${slot.index} - MediaRecorder error:`, event);
+                    showAlert(`Recording error for video ${slot.index + 1}: ` + event.error, 'error');
+                    resolve();
+                };
 
-            // Start recording with chunks every 1 second
-            mediaRecorder.start(1000);
-            updateProgress(70, 'Processing video frames...');
+                // Start recording with chunks every 1 second
+                mediaRecorder.start(1000);
 
-            // Play video and process frames
-            videoElement.currentTime = 0;
-            await videoElement.play();
+                // Play video and process frames
+                videoElement.currentTime = 0;
+                videoElement.play();
 
-            let frameCount = 0;
-            const fps = 30;
-            const frameDuration = 1000 / fps;
-            let lastFrameTime = performance.now();
+                let frameCount = 0;
+                const fps = 30;
+                const frameDuration = 1000 / fps;
+                let lastFrameTime = performance.now();
 
-            const processFrame = async () => {
-                if (videoElement.paused || videoElement.ended) {
-                    console.log('Video ended or paused');
-                    setTimeout(() => {
-                        if (mediaRecorder && mediaRecorder.state === 'recording') {
-                            mediaRecorder.stop();
-                        }
-                    }, 500);
-                    return;
-                }
+                const processFrame = async () => {
+                    if (videoElement.paused || videoElement.ended) {
+                        console.log(`Video ${slot.index} - playback ended`);
+                        setTimeout(() => {
+                            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                                mediaRecorder.stop();
+                            }
+                        }, 500);
+                        return;
+                    }
 
-                const currentTime = performance.now();
-                const elapsed = currentTime - lastFrameTime;
+                    const currentTime = performance.now();
+                    const elapsed = currentTime - lastFrameTime;
 
-                if (elapsed >= frameDuration) {
-                    // Send frame to pose detection
-                    await pose.send({ image: videoElement });
-                    frameCount++;
+                    if (elapsed >= frameDuration) {
+                        // Send frame to pose detection
+                        await pose.send({ image: videoElement });
+                        frameCount++;
 
-                    // Update progress
-                    const progress = 70 + ((videoElement.currentTime / videoElement.duration) * 25);
-                    updateProgress(Math.min(progress, 95), `Processing frame ${frameCount}...`);
+                        lastFrameTime = currentTime - (elapsed % frameDuration);
+                    }
 
-                    lastFrameTime = currentTime - (elapsed % frameDuration);
-                }
+                    requestAnimationFrame(processFrame);
+                };
 
-                requestAnimationFrame(processFrame);
-            };
+                videoElement.onended = () => {
+                    console.log(`Video ${slot.index} - playback ended event`);
+                };
 
-            videoElement.onended = () => {
-                console.log('Video playback ended');
-            };
-
-            processFrame();
+                processFrame();
+            });
         }
 
-        // Process video with YOLO-NAS backend
-        async function processVideoWithYOLO() {
+        // Process all videos with YOLO-NAS backend
+        async function processAllVideosWithYOLO() {
             const backendUrl = document.getElementById('backendUrl').value;
             const modelName = document.getElementById('yoloModel').value;
+            const validSlots = videoSlots.filter((slot, idx) => selectedVideos[idx] !== null && selectedVideos[idx] !== undefined);
 
-            try {
-                // Create form data
-                const formData = new FormData();
-                formData.append('video', selectedVideo);
-                formData.append('model', modelName);
+            for (let i = 0; i < validSlots.length; i++) {
+                const slot = validSlots[i];
+                const progressPercent = 20 + (i / validSlots.length) * 70;
 
-                updateProgress(30, 'Uploading video to backend...');
+                try {
+                    // Create form data
+                    const formData = new FormData();
+                    formData.append('video', selectedVideos[slot.index]);
+                    formData.append('model', modelName);
 
-                // Upload and process
-                const response = await fetch(`${backendUrl}/api/process-video`, {
-                    method: 'POST',
-                    body: formData
-                });
+                    updateProgress(progressPercent, `Uploading video ${i + 1} of ${validSlots.length}...`);
 
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.error || 'Processing failed');
+                    // Upload and process
+                    const response = await fetch(`${backendUrl}/api/process-video`, {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(errorData.error || 'Processing failed');
+                    }
+
+                    updateProgress(progressPercent + 10, `Downloading processed video ${i + 1}...`);
+
+                    // Get the processed video blob
+                    const blob = await response.blob();
+                    const url = URL.createObjectURL(blob);
+
+                    // Display in canvas area (create a video element to show it)
+                    const processedVideo = document.createElement('video');
+                    processedVideo.src = url;
+                    processedVideo.style.width = '100%';
+                    processedVideo.style.borderRadius = '5px';
+                    processedVideo.controls = true;
+
+                    // Replace canvas with video element
+                    const canvas = document.getElementById(`outputCanvas${slot.index}`);
+                    const canvasParent = canvas.parentElement;
+                    canvasParent.innerHTML = `
+                        <p style="font-size: 0.85em; text-align: center; margin-bottom: 5px; font-weight: bold;">Processed</p>
+                    `;
+                    canvasParent.appendChild(processedVideo);
+
+                    // Store processed video
+                    processedVideos[slot.index] = {
+                        url: url,
+                        type: 'mp4',
+                        slotIndex: slot.index
+                    };
+
+                } catch (error) {
+                    console.error(`Error processing video ${slot.index}:`, error);
+                    showAlert(`Failed to process video ${slot.index + 1}: ${error.message}`, 'error');
                 }
-
-                updateProgress(90, 'Downloading processed video...');
-
-                // Get the processed video blob
-                const blob = await response.blob();
-                const url = URL.createObjectURL(blob);
-
-                // Display in canvas (create a video element to show it)
-                const processedVideo = document.createElement('video');
-                processedVideo.src = url;
-                processedVideo.style.width = '100%';
-                processedVideo.style.maxWidth = '640px';
-                processedVideo.style.borderRadius = '10px';
-                processedVideo.style.boxShadow = '0 5px 15px rgba(0, 0, 0, 0.2)';
-                processedVideo.controls = true;
-
-                // Replace canvas with video element
-                const canvasParent = canvas.parentElement;
-                canvasParent.innerHTML = '';
-                canvasParent.appendChild(processedVideo);
-
-                // Enable download button
-                document.getElementById('downloadBtn').style.display = 'inline-block';
-                document.getElementById('downloadBtn').setAttribute('data-url', url);
-                document.getElementById('downloadBtn').setAttribute('data-type', 'mp4');
-
-                updateProgress(100, 'Processing complete!');
-                showAlert('Video processing completed! You can now download the result.', 'success');
-
-                isProcessing = false;
-                document.getElementById('processBtn').disabled = false;
-
-            } catch (error) {
-                console.error('Error processing video:', error);
-                showAlert('Failed to process video: ' + error.message, 'error');
-                isProcessing = false;
-                document.getElementById('processBtn').disabled = false;
-                document.getElementById('progressContainer').classList.remove('show');
             }
+
+            updateProgress(100, 'All videos processed!');
+            showAlert('All videos processing completed! You can now download the results.', 'success');
+            updateStatusBadge(`✅ ${validSlots.length} videos processed!`);
+
+            document.getElementById('downloadBtn').style.display = 'inline-block';
+            isProcessing = false;
+            document.getElementById('processBtn').disabled = false;
         }
 
-        // Download processed video
-        function downloadVideo() {
-            const url = document.getElementById('downloadBtn').getAttribute('data-url');
-            const type = document.getElementById('downloadBtn').getAttribute('data-type') || 'webm';
+        // Download all processed videos
+        function downloadAllVideos() {
+            const validProcessedVideos = processedVideos.filter(v => v !== null && v !== undefined);
 
-            if (!url) return;
+            if (validProcessedVideos.length === 0) {
+                showAlert('No processed videos available to download', 'error');
+                return;
+            }
 
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'pose_estimation_' + new Date().getTime() + '.' + type;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
+            // Download each video with a delay to avoid browser blocking
+            validProcessedVideos.forEach((video, index) => {
+                setTimeout(() => {
+                    const a = document.createElement('a');
+                    a.href = video.url;
+                    a.download = `camera_${video.slotIndex + 1}_pose_estimation_${new Date().getTime()}.${video.type}`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                }, index * 500); // 500ms delay between downloads
+            });
+
+            showAlert(`Downloading ${validProcessedVideos.length} processed videos...`, 'success');
         }
 
         // Reset everything
@@ -2024,23 +2189,39 @@ if __name__ == '__main__':
                 return;
             }
 
-            selectedVideo = null;
-            processedFrames = [];
+            // Clean up videos
+            selectedVideos = [];
+            processedVideos = [];
 
-            if (videoElement) {
-                videoElement.pause();
-                videoElement.src = '';
-            }
+            // Stop and clear all video elements
+            videoSlots.forEach(slot => {
+                if (slot.element) {
+                    slot.element.pause();
+                    slot.element.src = '';
+                }
+                if (slot.ctx && slot.canvas) {
+                    slot.ctx.clearRect(0, 0, slot.canvas.width, slot.canvas.height);
+                }
+            });
 
-            if (canvasCtx && canvas) {
-                canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
-            }
+            // Clear containers
+            document.getElementById('videoUploadContainer').innerHTML = '';
+            document.getElementById('videoDisplayContainer').innerHTML = '';
 
+            // Reset slots
+            videoSlots = [];
+
+            // Re-initialize with 2 default slots
+            addVideoSlot();
+            addVideoSlot();
+
+            // Reset UI
             document.getElementById('videoContainer').classList.remove('show');
             document.getElementById('progressContainer').classList.remove('show');
             document.getElementById('processBtn').disabled = true;
             document.getElementById('downloadBtn').style.display = 'none';
 
+            updateStatusBadge('✅ Ready - Upload Videos to Start!');
             hideAlerts();
         }
 
@@ -2080,10 +2261,16 @@ if __name__ == '__main__':
 
         // Initialize on page load
         window.addEventListener('load', () => {
+            // Create initial 2 video slots
+            addVideoSlot();
+            addVideoSlot();
+
             updateProgress(100, 'Ready to process videos!');
             setTimeout(() => {
                 document.getElementById('progressContainer').classList.remove('show');
             }, 1000);
+
+            console.log('Stereo Camera Pose Estimation initialized - Ready for multi-video processing!');
         });
     </script>
 </body>

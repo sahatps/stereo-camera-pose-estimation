@@ -1,16 +1,19 @@
-# Tennis Pose Estimation - Dual Engine Support
+# Stereo Camera Pose Estimation - Multi-Video Support
 
-**Choose between browser-based processing (MediaPipe) or powerful backend processing (YOLO-NAS)!**
+**Process multiple camera angles simultaneously with browser-based (MediaPipe) or powerful backend processing (YOLO-NAS)!**
 
 ## 🎯 Key Features
 
+- ✅ **Multi-Video Support** - Upload and process 2+ videos simultaneously
+- ✅ **Stereo Camera Ready** - Perfect for multi-camera setups and stereo analysis
+- ✅ **Scalable Input** - Start with 2 cameras, add more as needed
 - ✅ **Dual Engine Support** - Choose MediaPipe (Browser) or YOLO-NAS (Backend)
 - ✅ **MediaPipe Mode** - 100% browser-based, no installation required
 - ✅ **YOLO-NAS Mode** - Advanced accuracy with Python backend
 - ✅ **Automatic Model Download** - Models download automatically when needed
 - ✅ **Privacy First** - Browser mode keeps videos on your device
 - ✅ **Flexible Deployment** - Works on Vercel, GitHub Pages, or locally
-- ✅ **Easy Switching** - Toggle between engines with a dropdown
+- ✅ **Batch Download** - Download all processed videos at once
 
 ## 🚀 How to Use
 
@@ -45,19 +48,21 @@ python3 app_launcher.py
 
 ### 🌐 Engine 1: MediaPipe (Browser Mode) - **No Setup Required**
 
-Perfect for quick, hassle-free processing!
+Perfect for quick, hassle-free multi-camera processing!
 
 1. Open `public/index.html` in your browser (or deployed URL)
 2. Select **"MediaPipe (Browser)"** from the Pose Engine dropdown
-3. Upload a video
-4. Click "Start Processing"
-5. Download the result!
+3. Upload videos from at least 2 different camera angles (default slots provided)
+4. Click "Add More Videos" to upload additional camera views (optional)
+5. Click "Start Processing" to analyze all videos
+6. Download all processed videos!
 
 **Advantages:**
 - ✅ Zero setup - works immediately
 - ✅ 100% private - videos stay in browser
 - ✅ No backend server needed
 - ✅ Works on any device with a browser
+- ✅ Process multiple videos simultaneously
 
 ### 🔥 Engine 2: YOLO-NAS (Backend Mode) - **Better Accuracy**
 
@@ -87,16 +92,42 @@ python app_launcher.py
    - Click "📥 Download Model" or it will auto-download on first use
    - Models are cached locally after download
 
-4. **Process Video:**
-   - Upload a video
-   - Click "Start Processing"
-   - Download the result!
+4. **Process Videos:**
+   - Upload videos from at least 2 camera angles
+   - Click "Add More Videos" for additional cameras (optional)
+   - Click "Start Processing" to analyze all videos
+   - Download all processed results!
 
 **Advantages:**
 - ✅ Better accuracy than MediaPipe
 - ✅ 4 model sizes to choose from (Nano, Small, Medium, Large)
 - ✅ GPU acceleration support (CUDA)
 - ✅ Professional-grade results
+- ✅ Batch processing of multiple videos
+
+## 🎥 Multi-Video Use Cases
+
+This application is designed for various multi-camera scenarios:
+
+1. **Stereo Camera Analysis**
+   - Upload videos from 2 synchronized cameras
+   - Analyze pose from different angles simultaneously
+   - Perfect for 3D pose reconstruction workflows
+
+2. **Multi-View Sports Analysis**
+   - Upload videos from multiple camera positions
+   - Compare player movements from different angles
+   - Ideal for tennis, golf, or any sports training
+
+3. **Comparison Analysis**
+   - Upload the same video processed with different settings
+   - Compare before/after scenarios
+   - Evaluate different camera placements
+
+4. **Scalable Setup**
+   - Start with 2 cameras (default)
+   - Add more cameras using "Add More Videos" button
+   - Process 3, 4, or more camera angles as needed
 
 ## 🌐 Deploy to Vercel (Free Forever)
 
@@ -329,21 +360,25 @@ MIT License - Free to use, modify, and distribute
 
 ---
 
-**Enjoy analyzing tennis poses with zero setup! 🎾**
+**Enjoy analyzing poses from multiple camera angles with zero setup! 🎾🎥**
 
-## 🆚 Comparison: Old vs New Version
+## 🆚 Multi-Video Capabilities
 
-### Old Version (Flask Backend):
-1. Install Python
-2. Install dependencies (`pip install -r requirements.txt`)
-3. Download AI models (50-200MB)
-4. Run backend server (`python local_backend.py`)
-5. Open frontend
-6. Configure backend URL
-7. Upload and process video
+### What's New:
 
-### New Version (Browser Auto):
-1. Open link
-2. Upload and process video
+- ✅ **Upload 2+ videos** instead of just 1
+- ✅ **Dynamic video slots** - add/remove camera angles as needed
+- ✅ **Simultaneous processing** - all videos analyzed in one batch
+- ✅ **Side-by-side comparison** - view original and processed videos together
+- ✅ **Batch download** - get all processed videos at once
+- ✅ **Perfect for stereo camera setups** - designed for multi-view analysis
+
+### Quick Workflow:
+
+1. Open the application
+2. Upload videos from 2+ camera angles (default 2 slots provided)
+3. (Optional) Click "Add More Videos" for additional cameras
+4. Click "Start Processing"
+5. Download all processed videos
 
 **That's it!** 🎉
