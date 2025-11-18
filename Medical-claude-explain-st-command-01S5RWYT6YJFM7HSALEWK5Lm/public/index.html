@@ -711,7 +711,9 @@
                 ctx: null,
                 startTime: 0,
                 endTime: 0,
-                duration: 0
+                duration: 0,
+                fps: 30,
+                totalFrames: 0
             });
 
             updateRemoveButton();
@@ -803,6 +805,9 @@
                             <span id="previewTime${slotIndex}">0:00 / 0:00</span>
                         </div>
                         <input type="range" id="previewSlider${slotIndex}" min="0" max="100" value="0" step="0.1">
+                        <div style="text-align: center; font-size: 0.75em; color: #888; margin-top: 3px;">
+                            <span id="previewFrame${slotIndex}">Frame 0 / 0</span>
+                        </div>
                     </div>
 
                     <!-- Start Time Slider -->
@@ -812,6 +817,9 @@
                             <span id="startTimeDisplay${slotIndex}">0:00</span>
                         </div>
                         <input type="range" id="startSlider${slotIndex}" min="0" max="100" value="0" step="0.1">
+                        <div style="text-align: center; font-size: 0.75em; color: #888; margin-top: 3px;">
+                            <span id="startFrame${slotIndex}">Frame 0</span>
+                        </div>
                     </div>
 
                     <!-- End Time Slider -->
@@ -821,6 +829,9 @@
                             <span id="endTimeDisplay${slotIndex}">0:00</span>
                         </div>
                         <input type="range" id="endSlider${slotIndex}" min="0" max="100" value="100" step="0.1">
+                        <div style="text-align: center; font-size: 0.75em; color: #888; margin-top: 3px;">
+                            <span id="endFrame${slotIndex}">Frame 0</span>
+                        </div>
                     </div>
 
                     <div class="range-values">
@@ -876,6 +887,11 @@
             endSlider.max = duration;
             endSlider.value = duration;
 
+            // Calculate total frames (assuming 30 FPS)
+            const fps = videoSlots[slotIndex].fps;
+            const totalFrames = Math.floor(duration * fps);
+            videoSlots[slotIndex].totalFrames = totalFrames;
+
             // Format time helper
             const formatTime = (seconds) => {
                 const mins = Math.floor(seconds / 60);
@@ -883,12 +899,20 @@
                 return `${mins}:${secs.toString().padStart(2, '0')}`;
             };
 
+            // Calculate frame number from time
+            const timeToFrame = (seconds) => {
+                return Math.floor(seconds * fps);
+            };
+
             // Preview slider - scrub through video
             previewSlider.addEventListener('input', (e) => {
                 const time = parseFloat(e.target.value);
+                const currentFrame = timeToFrame(time);
                 videoElement.currentTime = time;
                 document.getElementById(`previewTime${slotIndex}`).textContent =
                     `${formatTime(time)} / ${formatTime(duration)}`;
+                document.getElementById(`previewFrame${slotIndex}`).textContent =
+                    `Frame ${currentFrame} / ${totalFrames}`;
             });
 
             // Start time slider
@@ -902,8 +926,10 @@
                     return;
                 }
 
+                const startFrame = timeToFrame(startTime);
                 videoSlots[slotIndex].startTime = startTime;
                 document.getElementById(`startTimeDisplay${slotIndex}`).textContent = formatTime(startTime);
+                document.getElementById(`startFrame${slotIndex}`).textContent = `Frame ${startFrame}`;
                 updateSelectedDuration(slotIndex);
 
                 // Move video to start time
@@ -921,8 +947,10 @@
                     return;
                 }
 
+                const endFrame = timeToFrame(endTime);
                 videoSlots[slotIndex].endTime = endTime;
                 document.getElementById(`endTimeDisplay${slotIndex}`).textContent = formatTime(endTime);
+                document.getElementById(`endFrame${slotIndex}`).textContent = `Frame ${endFrame}`;
                 updateSelectedDuration(slotIndex);
 
                 // Move video to end time
@@ -932,8 +960,12 @@
             // Initialize displays
             document.getElementById(`previewTime${slotIndex}`).textContent =
                 `0:00 / ${formatTime(duration)}`;
+            document.getElementById(`previewFrame${slotIndex}`).textContent =
+                `Frame 0 / ${totalFrames}`;
             document.getElementById(`startTimeDisplay${slotIndex}`).textContent = '0:00';
+            document.getElementById(`startFrame${slotIndex}`).textContent = 'Frame 0';
             document.getElementById(`endTimeDisplay${slotIndex}`).textContent = formatTime(duration);
+            document.getElementById(`endFrame${slotIndex}`).textContent = `Frame ${totalFrames}`;
             updateSelectedDuration(slotIndex);
         }
 
@@ -951,6 +983,7 @@
         function resetRange(slotIndex) {
             const slot = videoSlots[slotIndex];
             const duration = slot.duration;
+            const totalFrames = slot.totalFrames;
 
             slot.startTime = 0;
             slot.endTime = duration;
@@ -965,7 +998,9 @@
             };
 
             document.getElementById(`startTimeDisplay${slotIndex}`).textContent = '0:00';
+            document.getElementById(`startFrame${slotIndex}`).textContent = 'Frame 0';
             document.getElementById(`endTimeDisplay${slotIndex}`).textContent = formatTime(duration);
+            document.getElementById(`endFrame${slotIndex}`).textContent = `Frame ${totalFrames}`;
             updateSelectedDuration(slotIndex);
 
             showAlert(`Camera ${slotIndex + 1} range reset to full video`, 'success');
