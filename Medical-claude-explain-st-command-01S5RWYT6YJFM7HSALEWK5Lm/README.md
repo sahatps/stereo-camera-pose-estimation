@@ -7,6 +7,8 @@
 - ✅ **Multi-Video Support** - Upload and process 2+ videos simultaneously
 - ✅ **Stereo Camera Ready** - Perfect for multi-camera setups and stereo analysis
 - ✅ **Scalable Input** - Start with 2 cameras, add more as needed
+- ✅ **Frame Preview Slider** - Scrub through video frames before processing
+- ✅ **Time Range Selection** - Select start/end times to process specific portions
 - ✅ **Dual Engine Support** - Choose MediaPipe (Browser) or YOLO-NAS (Backend)
 - ✅ **MediaPipe Mode** - 100% browser-based, no installation required
 - ✅ **YOLO-NAS Mode** - Advanced accuracy with Python backend
@@ -104,6 +106,36 @@ python app_launcher.py
 - ✅ GPU acceleration support (CUDA)
 - ✅ Professional-grade results
 - ✅ Batch processing of multiple videos
+
+## 🎛️ Slider Controls
+
+After uploading a video, you'll see interactive slider controls for each camera:
+
+### 📹 Frame Preview Slider
+- **Purpose**: Scrub through your video to preview frames
+- **How to use**: Drag the slider to instantly jump to any point in the video
+- **Display**: Shows current time and total duration (e.g., "1:23 / 5:45")
+
+### ▶️ Start Time Slider
+- **Purpose**: Set where processing should begin
+- **How to use**: Drag to select the start point
+- **Auto-sync**: Video jumps to the selected start time
+
+### ⏹️ End Time Slider
+- **Purpose**: Set where processing should end
+- **How to use**: Drag to select the end point
+- **Auto-sync**: Video jumps to the selected end time
+
+### 📊 Selected Duration Display
+- Shows the duration of the selected range
+- Example: "Selected Duration: 0:45" means 45 seconds will be processed
+- "Reset to Full" button restores the entire video duration
+
+### 💡 Use Cases for Range Selection
+- Process only the relevant portion of long videos
+- Synchronize start points for multi-camera setups
+- Extract specific actions or movements
+- Save processing time by skipping unnecessary footage
 
 ## 🎥 Multi-Video Use Cases
 
@@ -368,6 +400,9 @@ MIT License - Free to use, modify, and distribute
 
 - ✅ **Upload 2+ videos** instead of just 1
 - ✅ **Dynamic video slots** - add/remove camera angles as needed
+- ✅ **Interactive sliders** - preview frames and select processing range
+- ✅ **Frame scrubbing** - instantly jump to any point in your video
+- ✅ **Time range selection** - process only the portions you need
 - ✅ **Simultaneous processing** - all videos analyzed in one batch
 - ✅ **Side-by-side comparison** - view original and processed videos together
 - ✅ **Batch download** - get all processed videos at once
@@ -377,8 +412,9 @@ MIT License - Free to use, modify, and distribute
 
 1. Open the application
 2. Upload videos from 2+ camera angles (default 2 slots provided)
-3. (Optional) Click "Add More Videos" for additional cameras
-4. Click "Start Processing"
-5. Download all processed videos
+3. (Optional) Use sliders to preview frames and select processing range for each video
+4. (Optional) Click "Add More Videos" for additional cameras
+5. Click "Start Processing"
+6. Download all processed videos
 
 **That's it!** 🎉

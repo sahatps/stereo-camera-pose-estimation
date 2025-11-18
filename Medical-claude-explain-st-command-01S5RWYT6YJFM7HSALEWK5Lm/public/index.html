@@ -253,6 +253,73 @@
             color: #721c24;
         }
 
+        .slider-container {
+            margin: 15px 0;
+            padding: 15px;
+            background: #ffffff;
+            border-radius: 8px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .slider-container h4 {
+            margin: 0 0 10px 0;
+            color: #333;
+            font-size: 0.9em;
+        }
+
+        .slider-wrapper {
+            margin: 10px 0;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 0.85em;
+            color: #666;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #d3d3d3;
+            outline: none;
+            opacity: 0.7;
+            transition: opacity 0.2s;
+        }
+
+        input[type="range"]:hover {
+            opacity: 1;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            border: none;
+        }
+
+        .range-values {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8em;
+            color: #999;
+            margin-top: 5px;
+        }
+
         @media (max-width: 768px) {
             .video-wrapper {
                 grid-template-columns: 1fr;
@@ -275,11 +342,12 @@
                 <strong>🚀 Quick Start - Stereo Camera Analysis!</strong>
                 <ul style="margin: 10px 0 0 20px;">
                     <li><strong>Step 1:</strong> Upload at least 2 videos from different camera angles</li>
-                    <li><strong>Step 2:</strong> Click "Add More Videos" to upload additional camera views (optional)</li>
-                    <li><strong>Step 3:</strong> Click "Start Processing" to analyze all videos simultaneously!</li>
+                    <li><strong>Step 2:</strong> Use sliders to preview frames and select processing range (optional)</li>
+                    <li><strong>Step 3:</strong> Click "Add More Videos" to upload additional camera views (optional)</li>
+                    <li><strong>Step 4:</strong> Click "Start Processing" to analyze all videos!</li>
                 </ul>
                 <p style="margin: 10px 0 0 0; font-size: 0.9em; opacity: 0.8;">
-                    💡 <strong>Supports MediaPipe (Browser) or YOLO-NAS (Backend)</strong><br>
+                    💡 <strong>Features:</strong> Frame preview slider, start/end time selection, MediaPipe or YOLO-NAS engines<br>
                     Ideal for stereo camera setups, multi-view analysis, or comparing different angles!
                 </p>
             </div>
@@ -640,7 +708,10 @@
                 file: null,
                 element: null,
                 canvas: null,
-                ctx: null
+                ctx: null,
+                startTime: 0,
+                endTime: 0,
+                duration: 0
             });
 
             updateRemoveButton();
@@ -720,6 +791,43 @@
                         <canvas id="outputCanvas${slotIndex}" style="width: 100%; border-radius: 5px; background: #000;"></canvas>
                     </div>
                 </div>
+
+                <!-- Slider Controls -->
+                <div class="slider-container" id="sliderContainer${slotIndex}" style="display: none;">
+                    <h4>⚙️ Processing Controls</h4>
+
+                    <!-- Frame Preview Slider -->
+                    <div class="slider-wrapper">
+                        <div class="slider-label">
+                            <span>🎬 Frame Preview</span>
+                            <span id="previewTime${slotIndex}">0:00 / 0:00</span>
+                        </div>
+                        <input type="range" id="previewSlider${slotIndex}" min="0" max="100" value="0" step="0.1">
+                    </div>
+
+                    <!-- Start Time Slider -->
+                    <div class="slider-wrapper">
+                        <div class="slider-label">
+                            <span>▶️ Start Time</span>
+                            <span id="startTimeDisplay${slotIndex}">0:00</span>
+                        </div>
+                        <input type="range" id="startSlider${slotIndex}" min="0" max="100" value="0" step="0.1">
+                    </div>
+
+                    <!-- End Time Slider -->
+                    <div class="slider-wrapper">
+                        <div class="slider-label">
+                            <span>⏹️ End Time</span>
+                            <span id="endTimeDisplay${slotIndex}">0:00</span>
+                        </div>
+                        <input type="range" id="endSlider${slotIndex}" min="0" max="100" value="100" step="0.1">
+                    </div>
+
+                    <div class="range-values">
+                        <span>Selected Duration: <strong id="selectedDuration${slotIndex}">0:00</strong></span>
+                        <button class="btn" onclick="resetRange(${slotIndex})" style="padding: 5px 15px; font-size: 0.85em;">Reset to Full</button>
+                    </div>
+                </div>
             `;
 
             displayContainer.appendChild(displayDiv);
@@ -734,6 +842,14 @@
                 canvas.width = videoElement.videoWidth;
                 canvas.height = videoElement.videoHeight;
                 console.log(`Video ${slotIndex} dimensions:`, videoElement.videoWidth, 'x', videoElement.videoHeight);
+
+                // Initialize sliders with video duration
+                const duration = videoElement.duration;
+                videoSlots[slotIndex].duration = duration;
+                videoSlots[slotIndex].startTime = 0;
+                videoSlots[slotIndex].endTime = duration;
+
+                initializeSliders(slotIndex, duration);
             };
 
             videoSlots[slotIndex].element = videoElement;
@@ -741,6 +857,118 @@
             videoSlots[slotIndex].ctx = canvas.getContext('2d');
 
             document.getElementById('videoContainer').classList.add('show');
+        }
+
+        // Initialize sliders for a video slot
+        function initializeSliders(slotIndex, duration) {
+            const previewSlider = document.getElementById(`previewSlider${slotIndex}`);
+            const startSlider = document.getElementById(`startSlider${slotIndex}`);
+            const endSlider = document.getElementById(`endSlider${slotIndex}`);
+            const videoElement = videoSlots[slotIndex].element;
+            const sliderContainer = document.getElementById(`sliderContainer${slotIndex}`);
+
+            // Show slider container
+            sliderContainer.style.display = 'block';
+
+            // Set max values
+            previewSlider.max = duration;
+            startSlider.max = duration;
+            endSlider.max = duration;
+            endSlider.value = duration;
+
+            // Format time helper
+            const formatTime = (seconds) => {
+                const mins = Math.floor(seconds / 60);
+                const secs = Math.floor(seconds % 60);
+                return `${mins}:${secs.toString().padStart(2, '0')}`;
+            };
+
+            // Preview slider - scrub through video
+            previewSlider.addEventListener('input', (e) => {
+                const time = parseFloat(e.target.value);
+                videoElement.currentTime = time;
+                document.getElementById(`previewTime${slotIndex}`).textContent =
+                    `${formatTime(time)} / ${formatTime(duration)}`;
+            });
+
+            // Start time slider
+            startSlider.addEventListener('input', (e) => {
+                const startTime = parseFloat(e.target.value);
+                const endTime = parseFloat(endSlider.value);
+
+                // Ensure start < end
+                if (startTime >= endTime) {
+                    e.target.value = endTime - 0.1;
+                    return;
+                }
+
+                videoSlots[slotIndex].startTime = startTime;
+                document.getElementById(`startTimeDisplay${slotIndex}`).textContent = formatTime(startTime);
+                updateSelectedDuration(slotIndex);
+
+                // Move video to start time
+                videoElement.currentTime = startTime;
+            });
+
+            // End time slider
+            endSlider.addEventListener('input', (e) => {
+                const endTime = parseFloat(e.target.value);
+                const startTime = parseFloat(startSlider.value);
+
+                // Ensure end > start
+                if (endTime <= startTime) {
+                    e.target.value = startTime + 0.1;
+                    return;
+                }
+
+                videoSlots[slotIndex].endTime = endTime;
+                document.getElementById(`endTimeDisplay${slotIndex}`).textContent = formatTime(endTime);
+                updateSelectedDuration(slotIndex);
+
+                // Move video to end time
+                videoElement.currentTime = endTime;
+            });
+
+            // Initialize displays
+            document.getElementById(`previewTime${slotIndex}`).textContent =
+                `0:00 / ${formatTime(duration)}`;
+            document.getElementById(`startTimeDisplay${slotIndex}`).textContent = '0:00';
+            document.getElementById(`endTimeDisplay${slotIndex}`).textContent = formatTime(duration);
+            updateSelectedDuration(slotIndex);
+        }
+
+        // Update selected duration display
+        function updateSelectedDuration(slotIndex) {
+            const slot = videoSlots[slotIndex];
+            const duration = slot.endTime - slot.startTime;
+            const mins = Math.floor(duration / 60);
+            const secs = Math.floor(duration % 60);
+            document.getElementById(`selectedDuration${slotIndex}`).textContent =
+                `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        // Reset range to full video
+        function resetRange(slotIndex) {
+            const slot = videoSlots[slotIndex];
+            const duration = slot.duration;
+
+            slot.startTime = 0;
+            slot.endTime = duration;
+
+            document.getElementById(`startSlider${slotIndex}`).value = 0;
+            document.getElementById(`endSlider${slotIndex}`).value = duration;
+
+            const formatTime = (seconds) => {
+                const mins = Math.floor(seconds / 60);
+                const secs = Math.floor(seconds % 60);
+                return `${mins}:${secs.toString().padStart(2, '0')}`;
+            };
+
+            document.getElementById(`startTimeDisplay${slotIndex}`).textContent = '0:00';
+            document.getElementById(`endTimeDisplay${slotIndex}`).textContent = formatTime(duration);
+            updateSelectedDuration(slotIndex);
+
+            showAlert(`Camera ${slotIndex + 1} range reset to full video`, 'success');
         }
 
         // Check if ready to process
@@ -1955,6 +2183,14 @@ if __name__ == '__main__':
             for (let i = 0; i < validSlots.length; i++) {
                 const slot = validSlots[i];
                 const progressPercent = 20 + (i / validSlots.length) * 70;
+
+                // Log processing range
+                const startMin = Math.floor(slot.startTime / 60);
+                const startSec = Math.floor(slot.startTime % 60);
+                const endMin = Math.floor(slot.endTime / 60);
+                const endSec = Math.floor(slot.endTime % 60);
+                console.log(`Processing Camera ${slot.index + 1}: ${startMin}:${startSec.toString().padStart(2, '0')} to ${endMin}:${endSec.toString().padStart(2, '0')}`);
+
                 updateProgress(progressPercent, `Processing video ${i + 1} of ${validSlots.length}...`);
 
                 await processSingleVideo(slot);
@@ -2044,8 +2280,12 @@ if __name__ == '__main__':
                 // Start recording with chunks every 1 second
                 mediaRecorder.start(1000);
 
-                // Play video and process frames
-                videoElement.currentTime = 0;
+                // Get selected time range
+                const startTime = slot.startTime || 0;
+                const endTime = slot.endTime || videoElement.duration;
+
+                // Play video from start time
+                videoElement.currentTime = startTime;
                 videoElement.play();
 
                 let frameCount = 0;
@@ -2054,8 +2294,9 @@ if __name__ == '__main__':
                 let lastFrameTime = performance.now();
 
                 const processFrame = async () => {
-                    if (videoElement.paused || videoElement.ended) {
-                        console.log(`Video ${slot.index} - playback ended`);
+                    // Check if we've reached the end time or video ended
+                    if (videoElement.paused || videoElement.ended || videoElement.currentTime >= endTime) {
+                        console.log(`Video ${slot.index} - playback ended (reached ${videoElement.currentTime.toFixed(2)}s)`);
                         setTimeout(() => {
                             if (mediaRecorder && mediaRecorder.state === 'recording') {
                                 mediaRecorder.stop();
