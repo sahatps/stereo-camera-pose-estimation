@@ -1,0 +1,2090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tennis Pose Estimation - Browser Auto Processing</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 30px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            margin-top: 10px;
+            font-weight: bold;
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .main-content {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 30px;
+        }
+
+        .upload-section {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            background: white;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background-color: #f8f9ff;
+        }
+
+        .upload-area.dragover {
+            background-color: #e8ecff;
+            border-color: #764ba2;
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1em;
+            margin: 5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .progress-container {
+            display: none;
+            margin: 20px 0;
+        }
+
+        .progress-container.show {
+            display: block;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background-color: #f0f0f0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .status-message {
+            text-align: center;
+            color: #666;
+            margin-top: 10px;
+            font-size: 1.1em;
+        }
+
+        .video-container {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .video-container.show {
+            display: block;
+        }
+
+        .video-wrapper {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .video-box {
+            text-align: center;
+        }
+
+        .video-box h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        video, canvas {
+            width: 100%;
+            max-width: 640px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .controls {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .settings-panel {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .setting-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .setting-item label {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .setting-item select, .setting-item input {
+            padding: 8px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 1em;
+        }
+
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            display: none;
+        }
+
+        .alert.show {
+            display: block;
+        }
+
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .alert-error {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+        @media (max-width: 768px) {
+            .video-wrapper {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎾 Tennis Pose Estimation</h1>
+            <p class="subtitle">✨ Ready to Use! No Installation Required - Just Double-Click This File</p>
+            <div class="status-badge" id="statusBadge">
+                ✅ MediaPipe Ready - Upload Video to Start!
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="info-box">
+                <strong>🚀 Quick Start - It's This Easy!</strong>
+                <ul style="margin: 10px 0 0 20px;">
+                    <li><strong>Step 1:</strong> Just open this HTML file (you're already here! 🎉)</li>
+                    <li><strong>Step 2:</strong> Upload your video below</li>
+                    <li><strong>Step 3:</strong> Click "Start Processing" and watch the magic happen!</li>
+                </ul>
+                <p style="margin: 10px 0 0 0; font-size: 0.9em; opacity: 0.8;">
+                    💡 <strong>Currently using MediaPipe (Browser mode)</strong> - works instantly, no setup needed!<br>
+                    Want better accuracy? Switch to YOLO-NAS below (requires Python backend setup).
+                </p>
+            </div>
+
+            <!-- Settings Panel -->
+            <div class="settings-panel">
+                <h2>⚙️ Settings</h2>
+                <div class="settings-grid">
+                    <div class="setting-item">
+                        <label for="engineSelect">Pose Engine:</label>
+                        <select id="engineSelect" onchange="handleEngineChange()">
+                            <option value="mediapipe" selected>MediaPipe (Browser)</option>
+                            <option value="yolonas">YOLO-NAS (Backend)</option>
+                        </select>
+                    </div>
+
+                    <!-- MediaPipe Settings (shown by default) -->
+                    <div class="setting-item mediapipe-settings">
+                        <label for="modelComplexity">Model Quality:</label>
+                        <select id="modelComplexity">
+                            <option value="0">Lite (Fastest)</option>
+                            <option value="1" selected>Full (Balanced)</option>
+                            <option value="2">Heavy (Best Quality)</option>
+                        </select>
+                    </div>
+                    <div class="setting-item mediapipe-settings">
+                        <label for="minDetectionConfidence">Detection Confidence:</label>
+                        <select id="minDetectionConfidence">
+                            <option value="0.3">Low (0.3)</option>
+                            <option value="0.5" selected>Medium (0.5)</option>
+                            <option value="0.7">High (0.7)</option>
+                        </select>
+                    </div>
+                    <div class="setting-item mediapipe-settings">
+                        <label for="minTrackingConfidence">Tracking Confidence:</label>
+                        <select id="minTrackingConfidence">
+                            <option value="0.3">Low (0.3)</option>
+                            <option value="0.5" selected>Medium (0.5)</option>
+                            <option value="0.7">High (0.7)</option>
+                        </select>
+                    </div>
+                    <div class="setting-item mediapipe-settings">
+                        <label for="smoothLandmarks">Smooth Pose:</label>
+                        <select id="smoothLandmarks">
+                            <option value="false">Off</option>
+                            <option value="true" selected>On</option>
+                        </select>
+                    </div>
+
+                    <!-- YOLO-NAS Settings (hidden by default) -->
+                    <div class="setting-item yolonas-settings" style="display: none;">
+                        <label for="yoloModel">YOLO Model:</label>
+                        <select id="yoloModel">
+                            <option value="N" selected>Nano (Fastest, ~50MB)</option>
+                            <option value="S">Small (Fast, ~70MB)</option>
+                            <option value="M">Medium (Balanced, ~120MB)</option>
+                            <option value="L">Large (Best, ~200MB)</option>
+                        </select>
+                    </div>
+                    <div class="setting-item yolonas-settings" style="display: none;">
+                        <label for="backendUrl">Backend URL:</label>
+                        <input type="text" id="backendUrl" value="http://localhost:5000" placeholder="http://localhost:5000">
+                    </div>
+                </div>
+
+                <!-- Backend Status (shown when YOLO-NAS selected) -->
+                <div id="backendStatus" style="display: none; margin-top: 15px; padding: 10px; border-radius: 5px;"></div>
+            </div>
+
+            <!-- Upload Section -->
+            <div class="upload-section">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📹</div>
+                    <h3>Click to upload or drag and drop</h3>
+                    <p>MP4, MOV, or WebM video files</p>
+                    <input type="file" id="videoInput" accept="video/*">
+                </div>
+            </div>
+
+            <!-- Progress -->
+            <div class="progress-container" id="progressContainer">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill">0%</div>
+                </div>
+                <div class="status-message" id="statusMessage">Loading AI model...</div>
+            </div>
+
+            <!-- Alert Messages -->
+            <div class="alert alert-error" id="errorAlert"></div>
+            <div class="alert alert-success" id="successAlert"></div>
+
+            <!-- Video Display -->
+            <div class="video-container" id="videoContainer">
+                <div class="video-wrapper">
+                    <div class="video-box">
+                        <h3>Original Video</h3>
+                        <video id="originalVideo" controls muted></video>
+                    </div>
+                    <div class="video-box">
+                        <h3>Pose Estimation (Live Preview)</h3>
+                        <canvas id="outputCanvas"></canvas>
+                    </div>
+                </div>
+
+                <div class="controls">
+                    <button class="btn" id="processBtn" onclick="startProcessing()">Start Processing</button>
+                    <button class="btn" id="downloadBtn" onclick="downloadVideo()" style="display:none;">Download Processed Video</button>
+                    <button class="btn" id="resetBtn" onclick="resetAll()">Upload New Video</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MediaPipe Pose -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+
+    <script>
+        // Global variables
+        let pose = null;
+        let selectedVideo = null;
+        let isProcessing = false;
+        let processedFrames = [];
+        let mediaRecorder = null;
+        let videoElement = null;
+        let canvas = null;
+        let canvasCtx = null;
+        let selectedEngine = 'mediapipe';
+        let backendAvailable = false;
+        let modelDownloaded = false;
+
+        // Handle engine change
+        async function handleEngineChange() {
+            selectedEngine = document.getElementById('engineSelect').value;
+
+            // Toggle settings visibility
+            const mediapipeSettings = document.querySelectorAll('.mediapipe-settings');
+            const yolonasSettings = document.querySelectorAll('.yolonas-settings');
+            const backendStatus = document.getElementById('backendStatus');
+
+            if (selectedEngine === 'mediapipe') {
+                mediapipeSettings.forEach(el => el.style.display = 'flex');
+                yolonasSettings.forEach(el => el.style.display = 'none');
+                backendStatus.style.display = 'none';
+            } else {
+                mediapipeSettings.forEach(el => el.style.display = 'none');
+                yolonasSettings.forEach(el => el.style.display = 'flex');
+                backendStatus.style.display = 'block';
+
+                // Check backend status
+                await checkBackendStatus();
+            }
+        }
+
+        // Check if backend is available
+        async function checkBackendStatus() {
+            const backendUrl = document.getElementById('backendUrl').value;
+            const statusDiv = document.getElementById('backendStatus');
+
+            statusDiv.innerHTML = '<p>🔄 Checking backend connection...</p>';
+            statusDiv.style.background = '#fff3cd';
+            statusDiv.style.borderLeft = '4px solid #ffc107';
+
+            try {
+                const response = await fetch(`${backendUrl}/api/health`);
+                if (response.ok) {
+                    const data = await response.json();
+                    backendAvailable = true;
+
+                    // Check model status
+                    await checkModelStatus();
+                } else {
+                    throw new Error('Backend not responding');
+                }
+            } catch (error) {
+                backendAvailable = false;
+                statusDiv.innerHTML = `
+                    <p><strong>❌ Backend Not Running</strong></p>
+                    <p>To use YOLO-NAS, you need to run the Python backend on your computer:</p>
+
+                    <div style="margin: 15px 0; padding: 15px; background: #fff; border-radius: 5px; border: 1px solid #ddd;">
+                        <p style="margin-bottom: 10px;"><strong>📥 Download Required Files:</strong></p>
+                        <div style="margin-bottom: 10px;">
+                            <button class="btn" onclick="downloadBackendFile('app_launcher')" style="margin: 3px; font-size: 0.9em;">
+                                📄 app_launcher.py
+                            </button>
+                            <button class="btn" onclick="downloadBackendFile('requirements')" style="margin: 3px; font-size: 0.9em;">
+                                📄 requirements.txt
+                            </button>
+                            <button class="btn" onclick="downloadBackendFile('start_bat')" style="margin: 3px; font-size: 0.9em;">
+                                📄 start_app.bat
+                            </button>
+                            <button class="btn" onclick="downloadBackendFile('start_sh')" style="margin: 3px; font-size: 0.9em;">
+                                📄 start_app.sh
+                            </button>
+                        </div>
+                        <div style="background: #fffbea; padding: 8px; border-radius: 5px; margin: 10px 0; font-size: 0.9em;">
+                            <strong>⚠️ Note:</strong> You also need <code>local_backend.py</code> (400+ lines)
+                            <br>
+                            <button class="btn" onclick="promptBackendDownload()" style="margin-top: 8px; font-size: 0.85em;">
+                                📄 Download local_backend.py
+                            </button>
+                        </div>
+                        <button class="btn" onclick="downloadAllBackendFiles()" style="width: 100%; margin-top: 10px; background: linear-gradient(135deg, #28a745 0%, #20c997 100%);">
+                            📦 Download All Launcher Files
+                        </button>
+                    </div>
+
+                    <div style="background: #e7f3ff; padding: 10px; border-radius: 5px; margin: 10px 0;">
+                        <p style="margin: 5px 0;"><strong>🚀 Quick Start (After Download):</strong></p>
+                        <p style="margin: 5px 0;">Windows: Double-click <code>start_app.bat</code></p>
+                        <p style="margin: 5px 0;">Mac/Linux: Run <code>./start_app.sh</code> or <code>python3 app_launcher.py</code></p>
+                    </div>
+
+                    <p style="font-size: 0.9em; margin-top: 10px; color: #666;">
+                        💡 Or switch back to MediaPipe (Browser) mode for zero setup.
+                    </p>
+                `;
+                statusDiv.style.background = '#f8d7da';
+                statusDiv.style.borderLeft = '4px solid #dc3545';
+            }
+        }
+
+        // Check if model is downloaded
+        async function checkModelStatus() {
+            const backendUrl = document.getElementById('backendUrl').value;
+            const modelName = document.getElementById('yoloModel').value;
+            const statusDiv = document.getElementById('backendStatus');
+
+            try {
+                const response = await fetch(`${backendUrl}/api/check-model`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ model: modelName })
+                });
+
+                const data = await response.json();
+                modelDownloaded = data.exists;
+
+                if (modelDownloaded) {
+                    statusDiv.innerHTML = `
+                        <p><strong>✅ Backend Connected</strong></p>
+                        <p>✅ Model: ${data.model_key} (Downloaded)</p>
+                        <p style="font-size: 0.85em; color: #666;">Path: ${data.default_path || data.custom_path}</p>
+                    `;
+                    statusDiv.style.background = '#d4edda';
+                    statusDiv.style.borderLeft = '4px solid #28a745';
+                } else {
+                    statusDiv.innerHTML = `
+                        <p><strong>✅ Backend Connected</strong></p>
+                        <p>⚠️ Model: ${data.model_key} (Not Downloaded)</p>
+                        <button class="btn" onclick="downloadModel()" style="margin-top: 10px;">📥 Download Model (~${getModelSize(modelName)})</button>
+                        <p style="font-size: 0.85em; color: #666; margin-top: 5px;">Model will be downloaded automatically when you start processing, or click the button to download now.</p>
+                    `;
+                    statusDiv.style.background = '#fff3cd';
+                    statusDiv.style.borderLeft = '4px solid #ffc107';
+                }
+            } catch (error) {
+                console.error('Error checking model:', error);
+            }
+        }
+
+        // Download YOLO model
+        async function downloadModel() {
+            const backendUrl = document.getElementById('backendUrl').value;
+            const modelName = document.getElementById('yoloModel').value;
+            const statusDiv = document.getElementById('backendStatus');
+
+            statusDiv.innerHTML = '<p>🔄 Downloading model... This may take a few minutes.</p>';
+            statusDiv.style.background = '#cfe2ff';
+            statusDiv.style.borderLeft = '4px solid #0d6efd';
+
+            try {
+                const response = await fetch(`${backendUrl}/api/download-model`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ model: modelName })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    modelDownloaded = true;
+                    statusDiv.innerHTML = `
+                        <p><strong>✅ Model Downloaded Successfully!</strong></p>
+                        <p>Model: ${modelName} - Ready to use</p>
+                        <p style="font-size: 0.85em; color: #666;">Path: ${data.path}</p>
+                    `;
+                    statusDiv.style.background = '#d4edda';
+                    statusDiv.style.borderLeft = '4px solid #28a745';
+                    showAlert('Model downloaded successfully!', 'success');
+                } else {
+                    throw new Error(data.error || 'Download failed');
+                }
+            } catch (error) {
+                statusDiv.innerHTML = `
+                    <p><strong>❌ Download Failed</strong></p>
+                    <p>${error.message}</p>
+                    <button class="btn" onclick="downloadModel()" style="margin-top: 10px;">🔄 Retry Download</button>
+                `;
+                statusDiv.style.background = '#f8d7da';
+                statusDiv.style.borderLeft = '4px solid #dc3545';
+                showAlert('Failed to download model: ' + error.message, 'error');
+            }
+        }
+
+        // Get model size
+        function getModelSize(modelName) {
+            const sizes = { 'N': '50MB', 'S': '70MB', 'M': '120MB', 'L': '200MB' };
+            return sizes[modelName] || '~100MB';
+        }
+
+        // Backend file templates
+        const backendFiles = {
+            app_launcher: {
+                filename: 'app_launcher.py',
+                content: `#!/usr/bin/env python3
+"""
+Tennis Pose Estimation - Application Launcher
+Automatically starts the Flask backend and opens the web interface
+"""
+
+import os
+import sys
+import time
+import threading
+import webbrowser
+from pathlib import Path
+
+def print_banner():
+    """Print application banner"""
+    print("=" * 70)
+    print("🎾 Tennis Pose Estimation - Application Launcher")
+    print("=" * 70)
+    print()
+
+def check_dependencies():
+    """Check if required dependencies are installed"""
+    print("📦 Checking dependencies...")
+
+    required_packages = [
+        'flask',
+        'flask_cors',
+        'cv2',
+        'torch',
+        'super_gradients'
+    ]
+
+    missing_packages = []
+
+    for package in required_packages:
+        try:
+            if package == 'cv2':
+                import cv2
+            elif package == 'flask_cors':
+                import flask_cors
+            elif package == 'super_gradients':
+                import super_gradients
+            else:
+                __import__(package)
+            print(f"  ✅ {package}")
+        except ImportError:
+            print(f"  ❌ {package} - NOT INSTALLED")
+            missing_packages.append(package)
+
+    if missing_packages:
+        print("\n⚠️  Missing dependencies detected!")
+        print("🔧 Auto-installing missing packages...")
+        print()
+
+        # Auto-install missing packages
+        import subprocess
+
+        # Map package names to pip install names
+        pip_package_map = {
+            'cv2': 'opencv-python-headless',
+            'flask_cors': 'flask-cors',
+            'super_gradients': 'super-gradients'
+        }
+
+        for pkg in missing_packages:
+            pip_name = pip_package_map.get(pkg, pkg)
+            print(f"  📥 Installing {pip_name}...")
+
+            try:
+                subprocess.check_call(
+                    [sys.executable, '-m', 'pip', 'install', pip_name, '--quiet'],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL
+                )
+                print(f"  ✅ {pip_name} installed successfully!")
+            except subprocess.CalledProcessError:
+                print(f"  ❌ Failed to install {pip_name}")
+                print(f"\n⚠️  Please install manually: pip install {pip_name}")
+                print("\nOr run: pip install -r requirements-local.txt")
+                print()
+                response = input("Continue anyway? (y/N): ").strip().lower()
+                if response != 'y':
+                    print("Exiting...")
+                    sys.exit(1)
+
+        print("\n✅ All missing dependencies have been installed!")
+        print("🔄 Please restart the application to use the new packages.\n")
+        sys.exit(0)
+
+    print("✅ All dependencies are installed!\n")
+
+def start_backend():
+    """Start Flask backend server in a separate thread"""
+    print("🚀 Starting Flask backend server...")
+
+    try:
+        # Import Flask app
+        from local_backend import app
+
+        # Run Flask app (suppress Flask's default output)
+        import logging
+        log = logging.getLogger('werkzeug')
+        log.setLevel(logging.ERROR)
+
+        app.run(debug=False, host='0.0.0.0', port=5000, use_reloader=False)
+
+    except Exception as e:
+        print(f"❌ Error starting backend: {e}")
+        sys.exit(1)
+
+def wait_for_backend(url='http://localhost:5000', timeout=30):
+    """Wait for backend to be ready"""
+    import urllib.request
+    import urllib.error
+
+    print("⏳ Waiting for backend to start", end='', flush=True)
+    start_time = time.time()
+
+    while time.time() - start_time < timeout:
+        try:
+            urllib.request.urlopen(f"{url}/api/health", timeout=1)
+            print(" ✅")
+            return True
+        except (urllib.error.URLError, ConnectionRefusedError):
+            print(".", end='', flush=True)
+            time.sleep(0.5)
+
+    print(" ❌")
+    print(f"⚠️  Backend failed to start within {timeout} seconds")
+    return False
+
+def open_browser():
+    """Open the web interface in default browser"""
+    # Find the HTML file
+    html_path = Path(__file__).parent / 'public' / 'index.html'
+
+    if not html_path.exists():
+        print(f"❌ Error: {html_path} not found!")
+        return False
+
+    # Convert to absolute file URL
+    file_url = f"file://{html_path.absolute()}"
+
+    print(f"🌐 Opening web interface...")
+    print(f"   URL: {file_url}")
+
+    try:
+        webbrowser.open(file_url)
+        print("✅ Web interface opened in your default browser!")
+        return True
+    except Exception as e:
+        print(f"❌ Error opening browser: {e}")
+        print(f"\nPlease manually open: {html_path}")
+        return False
+
+def main():
+    """Main application launcher"""
+    print_banner()
+
+    # Check dependencies
+    check_dependencies()
+
+    # Start Flask backend in a separate thread
+    backend_thread = threading.Thread(target=start_backend, daemon=True)
+    backend_thread.start()
+
+    # Wait for backend to be ready
+    if not wait_for_backend():
+        print("❌ Failed to start backend server")
+        sys.exit(1)
+
+    print("✅ Backend server is running at http://localhost:5000")
+    print()
+
+    # Open browser
+    open_browser()
+
+    print()
+    print("=" * 70)
+    print("📝 Instructions:")
+    print("   1. The web interface should open in your browser")
+    print("   2. Select 'YOLO-NAS (Backend)' from the Pose Engine dropdown")
+    print("   3. Choose your model and upload a video")
+    print("   4. Click 'Start Processing' to begin")
+    print()
+    print("💡 Both engines are now available:")
+    print("   • MediaPipe (Browser) - Works in browser, no backend needed")
+    print("   • YOLO-NAS (Backend) - Uses the Flask backend running now")
+    print()
+    print("⚠️  To stop the application: Press Ctrl+C")
+    print("=" * 70)
+    print()
+
+    try:
+        # Keep the main thread alive
+        while True:
+            time.sleep(1)
+    except KeyboardInterrupt:
+        print("\n\n🛑 Shutting down...")
+        print("✅ Application stopped successfully!")
+        sys.exit(0)
+
+if __name__ == '__main__':
+    main()
+`
+            },
+            requirements: {
+                filename: 'requirements-local.txt',
+                content: `Flask==3.0.0
+flask-cors==4.0.0
+opencv-python-headless==4.8.1.78
+numpy==1.24.3
+super-gradients==3.5.0
+torch==2.1.0
+torchvision==0.16.0
+Werkzeug==3.0.1
+Pillow==10.1.0
+`
+            },
+            start_bat: {
+                filename: 'start_app.bat',
+                content: `@echo off
+REM Tennis Pose Estimation - Windows One-Click Launcher
+REM Double-click this file - it will install everything and start automatically!
+
+echo.
+echo ============================================================
+echo    Tennis Pose Estimation - One-Click Launcher
+echo ============================================================
+echo.
+echo This will:
+echo   1. Check Python installation
+echo   2. Install pip (if needed)
+echo   3. Install required packages (if needed)
+echo   4. Start the backend server
+echo   5. Open your browser automatically
+echo.
+echo ============================================================
+echo.
+
+REM Check if Python is installed
+python --version >nul 2>&1
+if errorlevel 1 (
+    echo [ERROR] Python is not installed or not in PATH
+    echo.
+    echo Please install Python from: https://www.python.org/downloads/
+    echo Make sure to check "Add Python to PATH" during installation
+    echo.
+    pause
+    exit /b 1
+)
+
+echo [OK] Python is installed
+python --version
+echo.
+
+REM Check if pip is installed
+echo ============================================================
+echo Checking pip installation...
+echo ============================================================
+echo.
+
+python -m pip --version >nul 2>&1
+if errorlevel 1 (
+    echo [WARNING] pip is not installed!
+    echo [INFO] Installing pip automatically...
+    echo.
+
+    REM Try to install pip using ensurepip
+    python -m ensurepip --default-pip
+
+    if errorlevel 1 (
+        echo.
+        echo [ERROR] Failed to install pip automatically
+        echo.
+        echo Please install pip manually:
+        echo   1. Download get-pip.py from: https://bootstrap.pypa.io/get-pip.py
+        echo   2. Run: python get-pip.py
+        echo.
+        echo Or reinstall Python with pip included:
+        echo   https://www.python.org/downloads/
+        echo   Make sure to check "pip" during installation
+        echo.
+        pause
+        exit /b 1
+    )
+
+    echo.
+    echo [OK] pip installed successfully!
+    echo.
+)
+
+echo [OK] pip is installed
+python -m pip --version
+echo.
+
+REM Check if requirements file exists
+if not exist requirements-local.txt (
+    echo [WARNING] requirements-local.txt not found!
+    echo Creating basic requirements file...
+    (
+        echo flask
+        echo flask-cors
+        echo opencv-python-headless
+        echo torch
+        echo super-gradients
+    ) > requirements-local.txt
+    echo.
+)
+
+REM Upgrade pip first
+echo ============================================================
+echo Upgrading pip to latest version...
+echo ============================================================
+echo.
+
+python -m pip install --upgrade pip
+
+if errorlevel 1 (
+    echo [WARNING] Failed to upgrade pip, but continuing...
+    echo.
+)
+
+REM Install dependencies automatically
+echo ============================================================
+echo Installing/Updating dependencies...
+echo This may take a few minutes on first run (downloading PyTorch)
+echo ============================================================
+echo.
+
+python -m pip install -r requirements-local.txt
+
+if errorlevel 1 (
+    echo.
+    echo [ERROR] Failed to install dependencies
+    echo.
+    echo Try running manually:
+    echo   python -m pip install -r requirements-local.txt
+    echo.
+    echo Or install one by one:
+    echo   python -m pip install flask
+    echo   python -m pip install flask-cors
+    echo   python -m pip install opencv-python-headless
+    echo   python -m pip install torch
+    echo   python -m pip install super-gradients
+    echo.
+    pause
+    exit /b 1
+)
+
+echo.
+echo [OK] All dependencies installed!
+echo.
+
+REM Run the application launcher
+echo ============================================================
+echo Starting Tennis Pose Estimation Backend...
+echo ============================================================
+echo.
+
+python app_launcher.py
+
+REM If launcher exits, pause to see any error messages
+if errorlevel 1 (
+    echo.
+    echo [ERROR] Application failed to start
+    echo.
+    pause
+    exit /b 1
+)
+
+pause
+`
+            },
+            start_sh: {
+                filename: 'start_app.sh',
+                content: `#!/bin/bash
+# Tennis Pose Estimation - Mac/Linux One-Click Launcher
+# Double-click (or run) this file - it will install everything and start automatically!
+
+echo ""
+echo "============================================================"
+echo "   Tennis Pose Estimation - One-Click Launcher"
+echo "============================================================"
+echo ""
+echo "This will:"
+echo "  1. Check Python installation"
+echo "  2. Install pip (if needed)"
+echo "  3. Install required packages (if needed)"
+echo "  4. Start the backend server"
+echo "  5. Open your browser automatically"
+echo ""
+echo "============================================================"
+echo ""
+
+# Check if Python 3 is installed
+if ! command -v python3 &> /dev/null
+then
+    echo "[ERROR] Python 3 is not installed"
+    echo ""
+    echo "Please install Python 3 from: https://www.python.org/downloads/"
+    echo "Or use your package manager:"
+    echo "  macOS: brew install python3"
+    echo "  Ubuntu/Debian: sudo apt install python3 python3-pip"
+    echo "  Fedora: sudo dnf install python3 python3-pip"
+    echo ""
+    read -p "Press Enter to exit..."
+    exit 1
+fi
+
+echo "[OK] Python 3 is installed"
+python3 --version
+echo ""
+
+# Check if pip is installed
+echo "============================================================"
+echo "Checking pip installation..."
+echo "============================================================"
+echo ""
+
+if ! python3 -m pip --version &> /dev/null
+then
+    echo "[WARNING] pip is not installed!"
+    echo "[INFO] Installing pip automatically..."
+    echo ""
+
+    # Try to install pip using ensurepip
+    python3 -m ensurepip --default-pip
+
+    if [ $? -ne 0 ]; then
+        echo ""
+        echo "[ERROR] Failed to install pip automatically"
+        echo ""
+        echo "Please install pip manually:"
+        echo "  curl https://bootstrap.pypa.io/get-pip.py -o get-pip.py"
+        echo "  python3 get-pip.py"
+        echo ""
+        echo "Or use your package manager:"
+        echo "  macOS: python3 -m ensurepip --upgrade"
+        echo "  Ubuntu/Debian: sudo apt install python3-pip"
+        echo "  Fedora: sudo dnf install python3-pip"
+        echo ""
+        read -p "Press Enter to exit..."
+        exit 1
+    fi
+
+    echo ""
+    echo "[OK] pip installed successfully!"
+    echo ""
+fi
+
+echo "[OK] pip is installed"
+python3 -m pip --version
+echo ""
+
+# Check if requirements file exists
+if [ ! -f "requirements-local.txt" ]; then
+    echo "[WARNING] requirements-local.txt not found!"
+    echo "Creating basic requirements file..."
+    cat > requirements-local.txt << EOF
+flask
+flask-cors
+opencv-python-headless
+torch
+super-gradients
+EOF
+    echo ""
+fi
+
+# Upgrade pip first
+echo "============================================================"
+echo "Upgrading pip to latest version..."
+echo "============================================================"
+echo ""
+
+python3 -m pip install --upgrade pip
+
+if [ $? -ne 0 ]; then
+    echo "[WARNING] Failed to upgrade pip, but continuing..."
+    echo ""
+fi
+
+# Install dependencies automatically
+echo "============================================================"
+echo "Installing/Updating dependencies..."
+echo "This may take a few minutes on first run (downloading PyTorch)"
+echo "============================================================"
+echo ""
+
+python3 -m pip install -r requirements-local.txt
+
+if [ $? -ne 0 ]; then
+    echo ""
+    echo "[ERROR] Failed to install dependencies"
+    echo ""
+    echo "Try running manually:"
+    echo "  python3 -m pip install -r requirements-local.txt"
+    echo ""
+    echo "Or install one by one:"
+    echo "  python3 -m pip install flask"
+    echo "  python3 -m pip install flask-cors"
+    echo "  python3 -m pip install opencv-python-headless"
+    echo "  python3 -m pip install torch"
+    echo "  python3 -m pip install super-gradients"
+    echo ""
+    read -p "Press Enter to exit..."
+    exit 1
+fi
+
+echo ""
+echo "[OK] All dependencies installed!"
+echo ""
+
+# Run the application launcher
+echo "============================================================"
+echo "Starting Tennis Pose Estimation Backend..."
+echo "============================================================"
+echo ""
+
+python3 app_launcher.py
+
+# If launcher exits with error, pause
+if [ $? -ne 0 ]; then
+    echo ""
+    echo "[ERROR] Application failed to start"
+    echo ""
+    read -p "Press Enter to exit..."
+    exit 1
+fi
+`
+            },
+            backend: {
+                filename: 'local_backend.py',
+                content: `from flask import Flask, request, jsonify, send_file
+from flask_cors import CORS
+import os
+import cv2
+import numpy as np
+from werkzeug.utils import secure_filename
+import tempfile
+import torch
+from super_gradients.training import models
+from super_gradients.training.utils.visualization.pose_estimation import PoseVisualization
+import json
+from pathlib import Path
+
+app = Flask(__name__)
+CORS(app)  # Enable CORS for all routes
+
+# Configuration
+UPLOAD_FOLDER = tempfile.gettempdir()
+ALLOWED_EXTENSIONS = {'mp4', 'mov', 'avi'}
+MAX_FILE_SIZE = 500 * 1024 * 1024  # 500MB
+
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+app.config['MAX_CONTENT_LENGTH'] = MAX_FILE_SIZE
+
+# Global settings
+settings = {
+    'model_path': None,
+    'device': 'cpu',  # 'cpu' or 'cuda'
+    'use_custom_path': False
+}
+
+# Cache for models
+model_cache = {}
+
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+def get_device():
+    """Get the selected device (CPU or GPU)"""
+    if settings['device'] == 'cuda' and torch.cuda.is_available():
+        return 'cuda'
+    return 'cpu'
+
+def get_model_name_key(model_name):
+    """Get the full model key from short name"""
+    model_dict = {
+        "N": "yolo_nas_pose_n",
+        "S": "yolo_nas_pose_s",
+        "M": "yolo_nas_pose_m",
+        "L": "yolo_nas_pose_l"
+    }
+    return model_dict.get(model_name)
+
+def check_model_exists(model_name):
+    """Check if model exists locally"""
+    model_name_key = get_model_name_key(model_name)
+    if not model_name_key:
+        return False
+
+    # Check custom path first
+    if settings['use_custom_path'] and settings['model_path']:
+        custom_file = os.path.join(settings['model_path'], f"{model_name_key}.pth")
+        if os.path.exists(custom_file):
+            return True
+
+    # Check default cache location
+    cache_dir = os.path.expanduser("~/.cache/torch/hub/checkpoints/")
+    default_file = os.path.join(cache_dir, f"{model_name_key}.pth")
+    return os.path.exists(default_file)
+
+def get_model(model_name):
+    """Get or load model with caching"""
+    cache_key = f"{model_name}_{settings['device']}"
+
+    if cache_key in model_cache:
+        return model_cache[cache_key]
+
+    model_name_key = get_model_name_key(model_name)
+    if not model_name_key:
+        raise ValueError(f"Invalid model name: {model_name}")
+
+    print(f"Loading model: {model_name_key}")
+
+    # Check if model exists locally
+    if not check_model_exists(model_name):
+        print(f"Model {model_name_key} not found locally. Downloading...")
+        print("This may take a few minutes depending on your internet speed.")
+
+    # Load model
+    if settings['use_custom_path'] and settings['model_path']:
+        # Load from custom path if specified
+        model_file = os.path.join(settings['model_path'], f"{model_name_key}.pth")
+        if os.path.exists(model_file):
+            print(f"Loading from custom path: {model_file}")
+            model = models.get(model_name_key, checkpoint_path=model_file)
+        else:
+            # Fallback to default if custom path doesn't have the model
+            print("Model not found in custom path, downloading to default location...")
+            model = models.get(model_name_key, pretrained_weights="coco_pose")
+    else:
+        # Use default cache location (will auto-download if not exists)
+        model = models.get(model_name_key, pretrained_weights="coco_pose")
+
+    print(f"Model {model_name_key} loaded successfully!")
+
+    # Move model to selected device
+    device = get_device()
+    print(f"Moving model to {device.upper()}...")
+    model = model.to(device)
+
+    model_cache[cache_key] = model
+    return model
+
+def process_single_image(image, prediction):
+    """Process a single frame with pose estimation"""
+    pose_data = prediction.prediction
+    skeleton_image = PoseVisualization.draw_poses(
+        image=image.copy(),
+        poses=pose_data.poses,
+        boxes=pose_data.bboxes_xyxy,
+        scores=pose_data.scores,
+        is_crowd=None,
+        edge_links=pose_data.edge_links,
+        edge_colors=pose_data.edge_colors,
+        keypoint_colors=pose_data.keypoint_colors,
+        joint_thickness=2,
+        box_thickness=2,
+        keypoint_radius=5
+    )
+    return skeleton_image
+
+@app.route('/api/health', methods=['GET'])
+def health_check():
+    """Health check endpoint"""
+    cuda_available = torch.cuda.is_available()
+    cuda_device_name = torch.cuda.get_device_name(0) if cuda_available else "N/A"
+
+    return jsonify({
+        'status': 'ok',
+        'message': 'Local Pose Estimation Backend is running',
+        'device': settings['device'],
+        'cuda_available': cuda_available,
+        'cuda_device': cuda_device_name,
+        'model_path': settings['model_path'],
+        'use_custom_path': settings['use_custom_path']
+    })
+
+@app.route('/api/settings', methods=['GET', 'POST'])
+def manage_settings():
+    """Get or update settings"""
+    if request.method == 'GET':
+        return jsonify({
+            'settings': settings,
+            'cuda_available': torch.cuda.is_available(),
+            'cuda_device': torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
+        })
+
+    elif request.method == 'POST':
+        data = request.get_json()
+
+        if 'model_path' in data:
+            path = data['model_path']
+            if path and os.path.isdir(path):
+                settings['model_path'] = path
+                settings['use_custom_path'] = True
+            else:
+                settings['use_custom_path'] = False
+
+        if 'device' in data:
+            device = data['device']
+            if device == 'cuda' and not torch.cuda.is_available():
+                return jsonify({'error': 'CUDA is not available on this system'}), 400
+            settings['device'] = device
+            # Clear cache when device changes
+            model_cache.clear()
+
+        if 'use_custom_path' in data:
+            settings['use_custom_path'] = data['use_custom_path']
+
+        return jsonify({'success': True, 'settings': settings})
+
+@app.route('/api/check-model', methods=['POST'])
+def check_model():
+    """Check if a specific model exists locally"""
+    data = request.get_json()
+    model_name = data.get('model', 'N')
+
+    try:
+        exists = check_model_exists(model_name)
+        model_name_key = get_model_name_key(model_name)
+
+        # Get model file path
+        cache_dir = os.path.expanduser("~/.cache/torch/hub/checkpoints/")
+        default_path = os.path.join(cache_dir, f"{model_name_key}.pth")
+
+        custom_path = None
+        if settings['use_custom_path'] and settings['model_path']:
+            custom_path = os.path.join(settings['model_path'], f"{model_name_key}.pth")
+
+        return jsonify({
+            'model': model_name,
+            'model_key': model_name_key,
+            'exists': exists,
+            'default_path': default_path,
+            'custom_path': custom_path,
+            'using_custom': settings['use_custom_path']
+        })
+
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/download-model', methods=['POST'])
+def download_model():
+    """Download a specific model"""
+    data = request.get_json()
+    model_name = data.get('model', 'N')
+
+    try:
+        model_name_key = get_model_name_key(model_name)
+        if not model_name_key:
+            return jsonify({'error': 'Invalid model name'}), 400
+
+        # Check if already exists
+        if check_model_exists(model_name):
+            cache_dir = os.path.expanduser("~/.cache/torch/hub/checkpoints/")
+            model_file = os.path.join(cache_dir, f"{model_name_key}.pth")
+            return jsonify({
+                'success': True,
+                'message': f'Model {model_name} already exists',
+                'path': model_file,
+                'already_exists': True
+            })
+
+        print(f"Downloading model {model_name_key}...")
+
+        # Download model (this will cache it)
+        model = models.get(model_name_key, pretrained_weights="coco_pose")
+
+        # Get model cache path
+        cache_dir = os.path.expanduser("~/.cache/torch/hub/checkpoints/")
+        model_file = os.path.join(cache_dir, f"{model_name_key}.pth")
+
+        print(f"Model {model_name_key} downloaded successfully!")
+
+        return jsonify({
+            'success': True,
+            'message': f'Model {model_name} downloaded successfully',
+            'path': model_file,
+            'exists': os.path.exists(model_file),
+            'already_exists': False
+        })
+
+    except Exception as e:
+        print(f"Error downloading model: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/process-video', methods=['POST'])
+def process_video():
+    """Process uploaded video with pose estimation"""
+    try:
+        # Check if video file is present
+        if 'video' not in request.files:
+            return jsonify({'error': 'No video file provided'}), 400
+
+        video_file = request.files['video']
+        model_name = request.form.get('model', 'N')
+
+        if video_file.filename == '':
+            return jsonify({'error': 'No video file selected'}), 400
+
+        if not allowed_file(video_file.filename):
+            return jsonify({'error': 'Invalid file type. Allowed types: mp4, mov, avi'}), 400
+
+        # Save uploaded video
+        filename = secure_filename(video_file.filename)
+        input_path = os.path.join(app.config['UPLOAD_FOLDER'], f"input_{filename}")
+        video_file.save(input_path)
+
+        # Output path
+        output_filename = f"output_{filename}"
+        output_path = os.path.join(app.config['UPLOAD_FOLDER'], output_filename)
+
+        # Load model
+        device = get_device()
+        model = get_model(model_name)
+
+        # Open video
+        cap = cv2.VideoCapture(input_path)
+        if not cap.isOpened():
+            os.remove(input_path)
+            return jsonify({'error': 'Could not open video file'}), 400
+
+        # Get video properties
+        fps = cap.get(cv2.CAP_PROP_FPS)
+        width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+        height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+        total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+
+        # Create video writer
+        fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+        out = cv2.VideoWriter(output_path, fourcc, fps, (width, height))
+
+        frame_count = 0
+
+        print(f"Processing video on {device.upper()}...")
+        print(f"Total frames: {total_frames}")
+
+        # Process video frame by frame
+        while True:
+            ret, frame = cap.read()
+            if not ret:
+                break
+
+            # Run pose estimation
+            result = model.predict(frame, conf=0.4, fuse_model=False)
+            skeleton_frame = process_single_image(frame, result)
+
+            # Write processed frame
+            out.write(skeleton_frame)
+            frame_count += 1
+
+            if frame_count % 30 == 0:  # Log every 30 frames
+                print(f"Processed {frame_count}/{total_frames} frames ({(frame_count/total_frames*100):.1f}%)")
+
+        # Cleanup
+        cap.release()
+        out.release()
+        os.remove(input_path)
+
+        print(f"Processing complete! Output saved to: {output_path}")
+
+        # Return processed video
+        return send_file(
+            output_path,
+            mimetype='video/mp4',
+            as_attachment=True,
+            download_name=output_filename
+        )
+
+    except Exception as e:
+        print(f"Error: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/model-info', methods=['GET'])
+def model_info():
+    """Get information about available models"""
+    models_info = {
+        "N": {
+            "name": "YOLO-NAS Pose Nano",
+            "speed": "Fastest",
+            "accuracy": "Good",
+            "size": "~50MB"
+        },
+        "S": {
+            "name": "YOLO-NAS Pose Small",
+            "speed": "Fast",
+            "accuracy": "Better",
+            "size": "~70MB"
+        },
+        "M": {
+            "name": "YOLO-NAS Pose Medium",
+            "speed": "Medium",
+            "accuracy": "Great",
+            "size": "~120MB"
+        },
+        "L": {
+            "name": "YOLO-NAS Pose Large",
+            "speed": "Slower",
+            "accuracy": "Best",
+            "size": "~200MB"
+        }
+    }
+
+    # Check which models are already downloaded
+    cache_dir = os.path.expanduser("~/.cache/torch/hub/checkpoints/")
+    for model_key in models_info:
+        model_dict = {"N": "yolo_nas_pose_n", "S": "yolo_nas_pose_s",
+                     "M": "yolo_nas_pose_m", "L": "yolo_nas_pose_l"}
+        model_file = os.path.join(cache_dir, f"{model_dict[model_key]}.pth")
+        models_info[model_key]["downloaded"] = os.path.exists(model_file)
+        models_info[model_key]["path"] = model_file if os.path.exists(model_file) else None
+
+    return jsonify(models_info)
+
+if __name__ == '__main__':
+    print("=" * 60)
+    print("Tennis Pose Estimation - Local Backend")
+    print("=" * 60)
+    print(f"CUDA Available: {torch.cuda.is_available()}")
+    if torch.cuda.is_available():
+        print(f"CUDA Device: {torch.cuda.get_device_name(0)}")
+        print(f"Current Device: {settings['device'].upper()}")
+    else:
+        print("Running on CPU")
+    print(f"Model Cache: ~/.cache/torch/hub/checkpoints/")
+    print("=" * 60)
+    print("\\nBackend is running on http://localhost:5000")
+    print("Access the web interface at your Vercel URL or index.html")
+    print("\\nPress Ctrl+C to stop the server")
+    print("=" * 60)
+
+    app.run(debug=True, host='0.0.0.0', port=5000)
+`
+            }
+        };
+
+        // Download a single backend file
+        function downloadBackendFile(fileType) {
+            const file = backendFiles[fileType];
+            if (!file) {
+                showAlert('File not found: ' + fileType, 'error');
+                return;
+            }
+
+            const blob = new Blob([file.content], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = file.filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showAlert('Downloaded: ' + file.filename, 'success');
+        }
+
+        // Download all backend files
+        function downloadAllBackendFiles() {
+            let downloadCount = 0;
+            const filesToDownload = ['app_launcher', 'requirements', 'start_bat', 'start_sh', 'backend'];
+
+            for (const key of filesToDownload) {
+                setTimeout(() => {
+                    downloadBackendFile(key);
+                    downloadCount++;
+
+                    if (downloadCount === filesToDownload.length) {
+                        setTimeout(() => {
+                            showAlert('All launcher files downloaded successfully! (5 files)', 'success');
+                        }, 500);
+                    }
+                }, downloadCount * 300); // Stagger downloads
+            }
+        }
+
+        // Prompt user to download local_backend.py
+        function promptBackendDownload() {
+            // Try to fetch from current directory (works if running locally)
+            const backendUrl = window.location.href.includes('file://')
+                ? '../local_backend.py'
+                : 'local_backend.py';
+
+            fetch(backendUrl)
+                .then(response => {
+                    if (response.ok) {
+                        return response.text();
+                    }
+                    throw new Error('File not found locally');
+                })
+                .then(content => {
+                    // Download the file
+                    const blob = new Blob([content], { type: 'text/plain' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'local_backend.py';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    showAlert('Downloaded: local_backend.py', 'success');
+                })
+                .catch(error => {
+                    // Show instruction modal if file cannot be fetched
+                    showBackendDownloadModal();
+                });
+        }
+
+        // Show modal with instructions to download local_backend.py
+        function showBackendDownloadModal() {
+            const modal = document.createElement('div');
+            modal.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.7); display: flex; align-items: center; justify-content: center; z-index: 10000; padding: 20px;';
+
+            modal.innerHTML = `
+                <div style="background: white; padding: 30px; border-radius: 15px; max-width: 600px; max-height: 80vh; overflow-y: auto;">
+                    <h2 style="margin-top: 0; color: #333;">📄 Download local_backend.py</h2>
+                    <p>The <code>local_backend.py</code> file (400+ lines) is required for YOLO-NAS backend.</p>
+
+                    <div style="background: #f0f0f0; padding: 15px; border-radius: 8px; margin: 15px 0;">
+                        <p style="margin: 5px 0;"><strong>Option 1: Download from GitHub</strong></p>
+                        <p style="margin: 5px 0; font-size: 0.9em;">
+                            If this project is on GitHub, go to the repository and download <code>local_backend.py</code>
+                        </p>
+                    </div>
+
+                    <div style="background: #e7f3ff; padding: 15px; border-radius: 8px; margin: 15px 0;">
+                        <p style="margin: 5px 0;"><strong>Option 2: Create from Scratch</strong></p>
+                        <p style="margin: 5px 0; font-size: 0.9em;">
+                            The file contains Flask API endpoints for:
+                        </p>
+                        <ul style="font-size: 0.9em; margin: 10px 0;">
+                            <li>/api/health - Health check</li>
+                            <li>/api/check-model - Check if model exists</li>
+                            <li>/api/download-model - Download YOLO model</li>
+                            <li>/api/process-video - Process video with YOLO-NAS</li>
+                        </ul>
+                        <p style="margin: 5px 0; font-size: 0.85em; color: #666;">
+                            Contact the project maintainer for the complete file.
+                        </p>
+                    </div>
+
+                    <div style="background: #fff3cd; padding: 15px; border-radius: 8px; margin: 15px 0;">
+                        <p style="margin: 5px 0;"><strong>💡 Alternative: Use MediaPipe</strong></p>
+                        <p style="margin: 5px 0; font-size: 0.9em;">
+                            Switch to <strong>MediaPipe (Browser)</strong> mode for zero setup!
+                        </p>
+                    </div>
+
+                    <button class="btn" onclick="this.parentElement.parentElement.remove()" style="width: 100%; margin-top: 15px;">
+                        Close
+                    </button>
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+
+            // Close on background click
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.remove();
+                }
+            });
+        }
+
+        // Initialize MediaPipe Pose
+        async function initializePose() {
+            try {
+                updateProgress(10, 'Loading AI model...');
+
+                pose = new Pose({
+                    locateFile: (file) => {
+                        return `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`;
+                    }
+                });
+
+                pose.setOptions({
+                    modelComplexity: parseInt(document.getElementById('modelComplexity').value),
+                    smoothLandmarks: document.getElementById('smoothLandmarks').value === 'true',
+                    enableSegmentation: false,
+                    minDetectionConfidence: parseFloat(document.getElementById('minDetectionConfidence').value),
+                    minTrackingConfidence: parseFloat(document.getElementById('minTrackingConfidence').value)
+                });
+
+                pose.onResults(onResults);
+
+                updateProgress(50, 'AI model loaded successfully!');
+                return true;
+            } catch (error) {
+                console.error('Error initializing pose:', error);
+                showAlert('Failed to load AI model: ' + error.message, 'error');
+                return false;
+            }
+        }
+
+        // Handle pose detection results
+        function onResults(results) {
+            if (!canvasCtx || !canvas) return;
+
+            canvasCtx.save();
+            canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+            canvasCtx.drawImage(results.image, 0, 0, canvas.width, canvas.height);
+
+            if (results.poseLandmarks) {
+                // Draw connections (skeleton lines)
+                drawConnectors(canvasCtx, results.poseLandmarks, POSE_CONNECTIONS, {
+                    color: '#00FF00',
+                    lineWidth: 4
+                });
+
+                // Draw landmarks (joints)
+                drawLandmarks(canvasCtx, results.poseLandmarks, {
+                    color: '#FF0000',
+                    lineWidth: 2,
+                    radius: 6
+                });
+            }
+
+            canvasCtx.restore();
+        }
+
+        // Upload area handlers
+        const uploadArea = document.getElementById('uploadArea');
+        const videoInput = document.getElementById('videoInput');
+
+        uploadArea.addEventListener('click', () => videoInput.click());
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) {
+                handleFileSelect(e.dataTransfer.files[0]);
+            }
+        });
+
+        videoInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+
+        // Handle file selection
+        async function handleFileSelect(file) {
+            if (!file.type.startsWith('video/')) {
+                showAlert('Please select a valid video file', 'error');
+                return;
+            }
+
+            selectedVideo = file;
+            videoElement = document.getElementById('originalVideo');
+            canvas = document.getElementById('outputCanvas');
+            canvasCtx = canvas.getContext('2d');
+
+            videoElement.src = URL.createObjectURL(file);
+
+            // Wait for video metadata to load
+            videoElement.onloadedmetadata = () => {
+                canvas.width = videoElement.videoWidth;
+                canvas.height = videoElement.videoHeight;
+                console.log('Video dimensions:', videoElement.videoWidth, 'x', videoElement.videoHeight);
+            };
+
+            document.getElementById('videoContainer').classList.add('show');
+            document.getElementById('processBtn').disabled = false;
+
+            showAlert('Video loaded! Click "Start Processing" to begin.', 'success');
+        }
+
+        // Start processing video
+        async function startProcessing() {
+            if (!selectedVideo || isProcessing) return;
+
+            isProcessing = true;
+            processedFrames = [];
+
+            document.getElementById('processBtn').disabled = true;
+            document.getElementById('downloadBtn').style.display = 'none';
+            document.getElementById('progressContainer').classList.add('show');
+
+            if (selectedEngine === 'mediapipe') {
+                // MediaPipe processing
+                if (!pose) {
+                    const initialized = await initializePose();
+                    if (!initialized) {
+                        isProcessing = false;
+                        document.getElementById('processBtn').disabled = false;
+                        return;
+                    }
+                } else {
+                    // Update settings if already initialized
+                    pose.setOptions({
+                        modelComplexity: parseInt(document.getElementById('modelComplexity').value),
+                        smoothLandmarks: document.getElementById('smoothLandmarks').value === 'true',
+                        minDetectionConfidence: parseFloat(document.getElementById('minDetectionConfidence').value),
+                        minTrackingConfidence: parseFloat(document.getElementById('minTrackingConfidence').value)
+                    });
+                }
+
+                updateProgress(60, 'Starting video processing...');
+                await processVideo();
+            } else {
+                // YOLO-NAS processing
+                if (!backendAvailable) {
+                    showAlert('Backend is not available. Please check the connection.', 'error');
+                    isProcessing = false;
+                    document.getElementById('processBtn').disabled = false;
+                    document.getElementById('progressContainer').classList.remove('show');
+                    return;
+                }
+
+                updateProgress(10, 'Uploading video to backend...');
+                await processVideoWithYOLO();
+            }
+        }
+
+        // Process video frame by frame
+        async function processVideo() {
+            // Ensure canvas is properly sized
+            if (canvas.width === 0 || canvas.height === 0) {
+                canvas.width = videoElement.videoWidth;
+                canvas.height = videoElement.videoHeight;
+            }
+
+            // Check if MediaRecorder supports webm
+            let mimeType = 'video/webm;codecs=vp9';
+            if (!MediaRecorder.isTypeSupported(mimeType)) {
+                mimeType = 'video/webm';
+                if (!MediaRecorder.isTypeSupported(mimeType)) {
+                    mimeType = 'video/mp4';
+                }
+            }
+            console.log('Using MIME type:', mimeType);
+
+            // Setup MediaRecorder to capture canvas output
+            const stream = canvas.captureStream(30); // 30 FPS
+            mediaRecorder = new MediaRecorder(stream, {
+                mimeType: mimeType,
+                videoBitsPerSecond: 2500000
+            });
+
+            mediaRecorder.ondataavailable = (event) => {
+                if (event.data && event.data.size > 0) {
+                    processedFrames.push(event.data);
+                    console.log('Recorded chunk:', event.data.size, 'bytes');
+                }
+            };
+
+            mediaRecorder.onstop = () => {
+                console.log('Recording stopped. Total chunks:', processedFrames.length);
+
+                if (processedFrames.length === 0) {
+                    showAlert('No video data recorded. Please try again.', 'error');
+                    isProcessing = false;
+                    document.getElementById('processBtn').disabled = false;
+                    return;
+                }
+
+                const blob = new Blob(processedFrames, { type: mimeType });
+                console.log('Final blob size:', blob.size, 'bytes');
+
+                const url = URL.createObjectURL(blob);
+
+                // Enable download button
+                document.getElementById('downloadBtn').style.display = 'inline-block';
+                document.getElementById('downloadBtn').setAttribute('data-url', url);
+                document.getElementById('downloadBtn').setAttribute('data-type', mimeType.includes('webm') ? 'webm' : 'mp4');
+
+                updateProgress(100, 'Processing complete!');
+                showAlert('Video processing completed! You can now download the result.', 'success');
+
+                isProcessing = false;
+                document.getElementById('processBtn').disabled = false;
+            };
+
+            mediaRecorder.onerror = (event) => {
+                console.error('MediaRecorder error:', event);
+                showAlert('Recording error: ' + event.error, 'error');
+            };
+
+            // Start recording with chunks every 1 second
+            mediaRecorder.start(1000);
+            updateProgress(70, 'Processing video frames...');
+
+            // Play video and process frames
+            videoElement.currentTime = 0;
+            await videoElement.play();
+
+            let frameCount = 0;
+            const fps = 30;
+            const frameDuration = 1000 / fps;
+            let lastFrameTime = performance.now();
+
+            const processFrame = async () => {
+                if (videoElement.paused || videoElement.ended) {
+                    console.log('Video ended or paused');
+                    setTimeout(() => {
+                        if (mediaRecorder && mediaRecorder.state === 'recording') {
+                            mediaRecorder.stop();
+                        }
+                    }, 500);
+                    return;
+                }
+
+                const currentTime = performance.now();
+                const elapsed = currentTime - lastFrameTime;
+
+                if (elapsed >= frameDuration) {
+                    // Send frame to pose detection
+                    await pose.send({ image: videoElement });
+                    frameCount++;
+
+                    // Update progress
+                    const progress = 70 + ((videoElement.currentTime / videoElement.duration) * 25);
+                    updateProgress(Math.min(progress, 95), `Processing frame ${frameCount}...`);
+
+                    lastFrameTime = currentTime - (elapsed % frameDuration);
+                }
+
+                requestAnimationFrame(processFrame);
+            };
+
+            videoElement.onended = () => {
+                console.log('Video playback ended');
+            };
+
+            processFrame();
+        }
+
+        // Process video with YOLO-NAS backend
+        async function processVideoWithYOLO() {
+            const backendUrl = document.getElementById('backendUrl').value;
+            const modelName = document.getElementById('yoloModel').value;
+
+            try {
+                // Create form data
+                const formData = new FormData();
+                formData.append('video', selectedVideo);
+                formData.append('model', modelName);
+
+                updateProgress(30, 'Uploading video to backend...');
+
+                // Upload and process
+                const response = await fetch(`${backendUrl}/api/process-video`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Processing failed');
+                }
+
+                updateProgress(90, 'Downloading processed video...');
+
+                // Get the processed video blob
+                const blob = await response.blob();
+                const url = URL.createObjectURL(blob);
+
+                // Display in canvas (create a video element to show it)
+                const processedVideo = document.createElement('video');
+                processedVideo.src = url;
+                processedVideo.style.width = '100%';
+                processedVideo.style.maxWidth = '640px';
+                processedVideo.style.borderRadius = '10px';
+                processedVideo.style.boxShadow = '0 5px 15px rgba(0, 0, 0, 0.2)';
+                processedVideo.controls = true;
+
+                // Replace canvas with video element
+                const canvasParent = canvas.parentElement;
+                canvasParent.innerHTML = '';
+                canvasParent.appendChild(processedVideo);
+
+                // Enable download button
+                document.getElementById('downloadBtn').style.display = 'inline-block';
+                document.getElementById('downloadBtn').setAttribute('data-url', url);
+                document.getElementById('downloadBtn').setAttribute('data-type', 'mp4');
+
+                updateProgress(100, 'Processing complete!');
+                showAlert('Video processing completed! You can now download the result.', 'success');
+
+                isProcessing = false;
+                document.getElementById('processBtn').disabled = false;
+
+            } catch (error) {
+                console.error('Error processing video:', error);
+                showAlert('Failed to process video: ' + error.message, 'error');
+                isProcessing = false;
+                document.getElementById('processBtn').disabled = false;
+                document.getElementById('progressContainer').classList.remove('show');
+            }
+        }
+
+        // Download processed video
+        function downloadVideo() {
+            const url = document.getElementById('downloadBtn').getAttribute('data-url');
+            const type = document.getElementById('downloadBtn').getAttribute('data-type') || 'webm';
+
+            if (!url) return;
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'pose_estimation_' + new Date().getTime() + '.' + type;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        // Reset everything
+        function resetAll() {
+            if (isProcessing) {
+                showAlert('Please wait for processing to complete first', 'error');
+                return;
+            }
+
+            selectedVideo = null;
+            processedFrames = [];
+
+            if (videoElement) {
+                videoElement.pause();
+                videoElement.src = '';
+            }
+
+            if (canvasCtx && canvas) {
+                canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+
+            document.getElementById('videoContainer').classList.remove('show');
+            document.getElementById('progressContainer').classList.remove('show');
+            document.getElementById('processBtn').disabled = true;
+            document.getElementById('downloadBtn').style.display = 'none';
+
+            hideAlerts();
+        }
+
+        // Update progress bar
+        function updateProgress(percent, message) {
+            const fill = document.getElementById('progressFill');
+            fill.style.width = percent + '%';
+            fill.textContent = Math.round(percent) + '%';
+            document.getElementById('statusMessage').textContent = message;
+        }
+
+        // Show alert
+        function showAlert(message, type) {
+            hideAlerts();
+            const alert = type === 'error' ? document.getElementById('errorAlert') : document.getElementById('successAlert');
+            alert.textContent = message;
+            alert.classList.add('show');
+        }
+
+        // Hide alerts
+        function hideAlerts() {
+            document.getElementById('errorAlert').classList.remove('show');
+            document.getElementById('successAlert').classList.remove('show');
+        }
+
+        // Listen for YOLO model changes
+        document.addEventListener('DOMContentLoaded', () => {
+            const yoloModelSelect = document.getElementById('yoloModel');
+            if (yoloModelSelect) {
+                yoloModelSelect.addEventListener('change', async () => {
+                    if (selectedEngine === 'yolonas' && backendAvailable) {
+                        await checkModelStatus();
+                    }
+                });
+            }
+        });
+
+        // Initialize on page load
+        window.addEventListener('load', () => {
+            updateProgress(100, 'Ready to process videos!');
+            setTimeout(() => {
+                document.getElementById('progressContainer').classList.remove('show');
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
