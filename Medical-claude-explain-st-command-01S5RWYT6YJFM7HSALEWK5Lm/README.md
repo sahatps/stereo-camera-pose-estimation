@@ -7,8 +7,10 @@
 - ✅ **Multi-Video Support** - Upload and process 2+ videos simultaneously
 - ✅ **Stereo Camera Ready** - Perfect for multi-camera setups and stereo analysis
 - ✅ **Scalable Input** - Start with 2 cameras, add more as needed
+- ✅ **Master Sync Slider** - Control all videos together for perfect synchronization
 - ✅ **Frame Preview Slider** - Scrub through video frames before processing
 - ✅ **Time Range Selection** - Select start/end times to process specific portions
+- ✅ **Frame Count Display** - See exact frame numbers (e.g., "120/350 frames")
 - ✅ **Dual Engine Support** - Choose MediaPipe (Browser) or YOLO-NAS (Backend)
 - ✅ **MediaPipe Mode** - 100% browser-based, no installation required
 - ✅ **YOLO-NAS Mode** - Advanced accuracy with Python backend
@@ -109,7 +111,30 @@ python app_launcher.py
 
 ## 🎛️ Slider Controls
 
-After uploading a video, you'll see interactive slider controls for each camera:
+After uploading videos, you'll see interactive slider controls:
+
+### 🔗 Master Sync Slider - Control All Videos Together
+
+**Special feature for multi-camera synchronization!**
+
+- **Purpose**: Control all videos simultaneously with one slider
+- **Activation**: Automatically appears when 2+ videos are uploaded
+- **How to use**: Drag the slider to move all cameras to the same frame/time
+- **Display**: Shows current time and frame number for synchronized position
+- **Design**: Purple gradient background to stand out from individual controls
+- **Max duration**: Limited to the shortest video duration to keep all videos in sync
+
+**Perfect for:**
+- Synchronizing stereo camera footage
+- Finding matching moments across multiple angles
+- Ensuring all cameras start at the same point
+- Quick multi-camera frame comparison
+
+---
+
+### Individual Camera Controls
+
+Each camera also has its own set of controls:
 
 ### 📹 Frame Preview Slider
 - **Purpose**: Scrub through your video to preview frames
@@ -400,7 +425,9 @@ MIT License - Free to use, modify, and distribute
 
 - ✅ **Upload 2+ videos** instead of just 1
 - ✅ **Dynamic video slots** - add/remove camera angles as needed
+- ✅ **Master sync slider** - control all videos together for perfect synchronization
 - ✅ **Interactive sliders** - preview frames and select processing range
+- ✅ **Frame count display** - see exact frame numbers (120/350 frames)
 - ✅ **Frame scrubbing** - instantly jump to any point in your video
 - ✅ **Time range selection** - process only the portions you need
 - ✅ **Simultaneous processing** - all videos analyzed in one batch
